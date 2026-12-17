@@ -1,69 +1,54 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+// app/page.js → 首頁（/）
+// 產品介紹，以及「合約健檢」「看房檢查」兩個功能入口
+import Link from "next/link";
+import styles from "./page.module.scss";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="container">
+      {/* 主標語 */}
+      <section className={styles.hero}>
+        <h1 className={styles.title}>
+          租屋前，<br className={styles.br} />
+          先讓 AI 幫你看一遍
+        </h1>
+        <p className={styles.desc}>
+          拍下租約，AI 依內政部規範逐條檢查押金、報稅、修繕等常見地雷，還附上跟房東溝通的話術。
+        </p>
+      </section>
+
+      {/* 兩大功能入口 */}
+      <section className={styles.cards}>
+        <Link href="/contract" className={`${styles.card} ${styles.main}`}>
+          <span className={styles.emoji}>📑</span>
+          <h2>合約健檢</h2>
+          <p>拍照或上傳 PDF，3 步驟找出不合理條款。</p>
+          <span className={styles.cta}>開始健檢 →</span>
+        </Link>
+
+        <Link href="/checklist" className={styles.card}>
+          <span className={styles.emoji}>🔍</span>
+          <h2>看房檢查清單</h2>
+          <p>看房時逐項打勾拍照，整理出簽約前要問房東的問題。</p>
+          <span className={styles.cta}>打開清單 →</span>
+        </Link>
+      </section>
+
+      {/* 產品特色 */}
+      <section className={styles.features}>
+        <div>
+          <strong>📘 有法源依據</strong>
+          <p>依「住宅租賃定型化契約應記載及不得記載事項」比對。</p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div>
+          <strong>💬 給你話術</strong>
+          <p>每個問題都附上可以直接跟房東說的建議。</p>
         </div>
-      </main>
+        <div>
+          <strong>🔒 不保存檔案</strong>
+          <p>合約只用於本次分析，關閉頁面即清除。</p>
+        </div>
+      </section>
     </div>
   );
 }

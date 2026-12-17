@@ -1,0 +1,5 @@
+// styles/_index.scss：把變數與 mixin 打包，元件只要 @use 這個資料夾即可
+
+// 在元件中用 @use "../../styles" as *; 即可同時取得變數與 mixin
+@forward "variables";
+@forward "mixins";

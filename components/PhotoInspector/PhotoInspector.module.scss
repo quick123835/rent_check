@@ -1,0 +1,158 @@
+// PhotoInspector：AI 拍照檢查區塊與問題卡片（手機單欄、平板以上兩欄）
+
+@use "../../styles" as *;
+
+.box {
+  @include card;
+  padding: 16px;
+  margin-bottom: 24px;
+  border-color: $primary;
+
+  @include md {
+    padding: 24px;
+  }
+}
+
+.header {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h2 {
+    font-size: 1.15rem;
+  }
+
+  p {
+    color: $text-sub;
+    font-size: 0.9rem;
+  }
+}
+
+.step {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: $primary;
+  color: $white;
+  font-weight: 700;
+}
+
+.inspectBtn {
+  margin-top: 16px;
+
+  @include md {
+    width: auto;
+    min-width: 260px;
+  }
+}
+
+.result {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid $border;
+}
+
+.mock {
+  padding: 10px 14px;
+  border-radius: $radius-sm;
+  background: $yellow-bg;
+  color: $yellow;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+
+.summary {
+  font-weight: 600;
+}
+
+.marked {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: $green;
+}
+
+.findings {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+
+  @include md {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.finding {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: $radius-sm;
+  border: 1px solid $border;
+  border-left: 5px solid $border;
+  background: $white;
+}
+
+.thumb {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+
+  h3 {
+    font-size: 0.95rem;
+  }
+}
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.desc {
+  font-size: 0.88rem;
+
+  small {
+    color: $text-sub;
+  }
+}
+
+.suggestion {
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: $primary-light;
+}
+
+// 用迴圈產生 .red / .yellow / .green 三組燈號樣式
+@each $name, $color, $bg in ("red", $red, $red-bg), ("yellow", $yellow, $yellow-bg), ("green", $green, $green-bg) {
+  .#{$name} {
+    border-left-color: $color;
+
+    .badge {
+      color: $color;
+      background: $bg;
+    }
+  }
+}

@@ -1,0 +1,79 @@
+// ClauseCard：結果卡片，左邊框顏色代表燈號
+
+@use "../../styles" as *;
+
+.card {
+  @include card;
+  border-left: 6px solid $border;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  @include md {
+    padding: 20px 24px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font-size: 1.05rem;
+}
+
+.badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: $radius-sm;
+  background: $bg;
+  color: $text-sub;
+  font-size: 0.9rem;
+}
+
+.issue {
+  font-size: 0.95rem;
+}
+
+.suggestion {
+  padding: 10px 12px;
+  border-radius: $radius-sm;
+  background: $primary-light;
+  font-size: 0.9rem;
+
+  strong {
+    display: block;
+    color: $primary;
+    margin-bottom: 2px;
+  }
+}
+
+.basis {
+  font-size: 0.8rem;
+  color: $text-sub;
+}
+
+// 燈號顏色
+// 用迴圈產生 .red / .yellow / .green 三組燈號樣式
+@each $name, $color, $bg in ("red", $red, $red-bg), ("yellow", $yellow, $yellow-bg), ("green", $green, $green-bg) {
+  .#{$name} {
+    border-left-color: $color;
+
+    .badge {
+      color: $color;
+      background: $bg;
+    }
+  }
+}

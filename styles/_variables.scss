@@ -1,0 +1,32 @@
+// styles/_variables.scss：全站共用的設計變數（斷點、顏色、圓角、陰影）
+// 想換主題色，改 $primary 系列即可
+
+// ===== 斷點 =====
+$bp-md: 768px;
+$bp-lg: 1024px;
+
+// ===== 顏色 =====
+$primary: #2f6f5e;
+$primary-dark: #22524a;
+$primary-light: #e6f0ed;
+
+$text: #1f2328;
+$text-sub: #5b6470;
+$border: #e3e6ea;
+$bg: #f6f7f5;
+$white: #fff;
+
+// 風險燈號
+$red: #d64545;
+$red-bg: #fdecec;
+$yellow: #c98a0b;
+$yellow-bg: #fdf5e1;
+$green: #3a9a5b;
+$green-bg: #e8f5ec;
+
+// ===== 尺寸 =====
+$radius: 12px;
+$radius-sm: 8px;
+$tap-size: 44px; // 手指可點擊的最小尺寸
+$container: 1080px;
+$shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);

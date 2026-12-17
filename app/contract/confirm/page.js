@@ -1,0 +1,99 @@
+// app/contract/confirm/page.js → 合約健檢 步驟 2：確認文字（/contract/confirm）
+// 對照照片修正 AI 辨識的文字（也可以直接貼上文字）→ 呼叫 /api/analyze → 跳到報告頁
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import StepIndicator from "@/components/StepIndicator/StepIndicator";
+import { getFiles, getText, setText, setResult, postJSON } from "@/lib/store";
+import { SAMPLE_CONTRACT } from "@/lib/mock";
+import { useMounted } from "@/lib/useMounted";
+import styles from "../contract.module.scss";
+
+// sessionStorage 只能在瀏覽器讀取，等掛載後再渲染內容
+export default function ConfirmPage() {
+  return useMounted() ? <ConfirmContent /> : null;
+}
+
+function ConfirmContent() {
+  const router = useRouter();
+  const [text, setLocalText] = useState(() => getText());
+  const [previews] = useState(() => getFiles().filter((f) => f.preview).map((f) => f.preview));
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // 修改文字時同步存到 sessionStorage，返回時不會遺失
+  function update(value) {
+    setLocalText(value);
+    setText(value);
+  }
+
+  // 送出文字 → AI 健檢 → 跳到報告頁
+  async function handleAnalyze() {
+    setError("");
+    setLoading(true);
+    try {
+      const result = await postJSON("/api/analyze", { contractText: text });
+      setResult(result);
+      router.push("/contract/result");
+    } catch (e) {
+      setError(e.message);
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="container">
+      <StepIndicator current={1} />
+      <h1 className="page-title">確認合約文字</h1>
+      <p className="page-desc">請對照照片檢查辨識結果，有錯字可以直接修改，健檢會更準確。</p>
+
+      {error && <p className="error-box">{error}</p>}
+
+      {loading ? (
+        <div className={styles.loading}>
+          <div className={styles.spinner} />
+          <p>AI 正在逐條比對規範，約需 20～60 秒…</p>
+        </div>
+      ) : (
+        <div className={previews.length ? styles.confirmGrid : ""}>
+          {previews.length > 0 && (
+            <div className={styles.previewCol}>
+              {previews.map((src, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={i} src={src} alt={`第 ${i + 1} 頁`} />
+              ))}
+            </div>
+          )}
+          <div>
+            <p className={styles.tip}>
+              {text ? "可直接編輯：" : "貼上合約文字，或"}
+              {!text && (
+                <button type="button" className="btn" style={{ minHeight: 32, marginLeft: 8 }} onClick={() => update(SAMPLE_CONTRACT)}>
+                  載入範例合約
+                </button>
+              )}
+            </p>
+            <textarea
+              className={styles.textarea}
+              value={text}
+              onChange={(e) => update(e.target.value)}
+              placeholder="第一條 租賃標的…"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="bottom-bar">
+        <div className="inner">
+          <button type="button" className="btn" onClick={() => router.push("/contract")} disabled={loading}>
+            ← 重新上傳
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleAnalyze} disabled={loading || text.trim().length < 20}>
+            {loading ? "分析中…" : "開始健檢"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,77 @@
+// RiskSummary：健檢總覽（紅黃綠數量、摘要、缺漏事項）
+
+@use "../../styles" as *;
+
+.box {
+  @include card;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  @include md {
+    padding: 20px;
+  }
+}
+
+.heading {
+  font-size: 1.05rem;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.count {
+  border-radius: $radius-sm;
+  padding: 10px 4px;
+  text-align: center;
+
+  strong {
+    display: block;
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  span {
+    font-size: 0.75rem;
+  }
+}
+
+.red {
+  background: $red-bg;
+  color: $red;
+}
+
+.yellow {
+  background: $yellow-bg;
+  color: $yellow;
+}
+
+.green {
+  background: $green-bg;
+  color: $green;
+}
+
+.summary {
+  font-size: 0.95rem;
+}
+
+.missing {
+  padding: 12px;
+  border-radius: $radius-sm;
+  background: $yellow-bg;
+  font-size: 0.9rem;
+
+  h3 {
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+}

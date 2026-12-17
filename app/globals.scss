@@ -1,0 +1,156 @@
+// app/globals.scss：全站基本樣式（reset、字型），以及共用的 class：
+// .btn 按鈕、.container 版面容器、.bottom-bar 手機底部按鈕列、.page-title 標題、.error-box 錯誤訊息
+
+@use "../styles" as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC",
+    "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: $text;
+  background: $bg;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+// ===== 共用按鈕 =====
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: $tap-size;
+  padding: 0 20px;
+  border-radius: $radius-sm;
+  border: 1px solid $border;
+  background: $white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+
+  &:hover {
+    background: $bg;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: $primary;
+  border-color: $primary;
+  color: $white;
+
+  &:hover {
+    background: $primary-dark;
+  }
+}
+
+.btn-block {
+  width: 100%;
+}
+
+// ===== 版面容器 =====
+.container {
+  width: 100%;
+  max-width: $container;
+  margin: 0 auto;
+  padding: 20px 16px 120px; // 底部預留固定按鈕列的空間
+
+  @include md {
+    padding: 32px 24px 120px;
+  }
+}
+
+// 手機底部固定的「下一步」按鈕列
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba($white, 0.95);
+  border-top: 1px solid $border;
+  backdrop-filter: blur(6px);
+  z-index: 10;
+
+  .inner {
+    max-width: $container;
+    margin: 0 auto;
+    display: flex;
+    gap: 12px;
+
+    > * {
+      flex: 1;
+    }
+
+    @include md {
+      justify-content: flex-end;
+
+      > * {
+        flex: 0 0 auto;
+        min-width: 160px;
+      }
+    }
+  }
+}
+
+.page-title {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+
+  @include md {
+    font-size: 1.75rem;
+  }
+}
+
+.page-desc {
+  color: $text-sub;
+  margin-bottom: 20px;
+}
+
+.error-box {
+  padding: 12px 16px;
+  border-radius: $radius-sm;
+  background: $red-bg;
+  color: $red;
+  margin-bottom: 16px;
+}

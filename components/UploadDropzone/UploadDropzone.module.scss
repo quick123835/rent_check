@@ -1,0 +1,122 @@
+// UploadDropzone：上傳區與縮圖網格（手機 3 欄、桌機 5 欄）
+
+@use "../../styles" as *;
+
+.zone {
+  @include card;
+  border: 2px dashed $border;
+  box-shadow: none;
+  padding: 28px 16px;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+
+  @include md {
+    padding: 48px 24px;
+  }
+}
+
+.dragging {
+  border-color: $primary;
+  background: $primary-light;
+}
+
+.icon {
+  font-size: 2.5rem;
+  margin-bottom: 8px;
+}
+
+.hint {
+  color: $text-sub;
+  margin-bottom: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  @include md {
+    flex-direction: row;
+    justify-content: center;
+  }
+}
+
+// 手機才顯示「拍照」，桌機才顯示「拖曳」提示
+.mobileOnly {
+  @include md {
+    display: none !important;
+  }
+}
+
+.desktopOnly {
+  display: none;
+
+  @include md {
+    display: inline;
+  }
+}
+
+.busy {
+  margin-top: 12px;
+  color: $primary;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+
+  @include md {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.item {
+  position: relative;
+  border-radius: $radius-sm;
+  overflow: hidden;
+  border: 1px solid $border;
+  background: $white;
+}
+
+.thumb,
+.pdf {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.pdf {
+  display: grid;
+  place-items: center;
+  background: $primary-light;
+  color: $primary;
+  font-weight: 800;
+}
+
+.page {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: $white;
+}
+
+.remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.6);
+  color: $white;
+  cursor: pointer;
+}

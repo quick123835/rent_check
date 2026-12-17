@@ -1,0 +1,135 @@
+// ChecklistItem：清單項目（狀態按鈕、備註、照片、AI 標籤）
+
+@use "../../styles" as *;
+
+.item {
+  padding: 14px 0;
+  border-bottom: 1px solid $border;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.text {
+  font-size: 0.95rem;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.statusGroup {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+
+  @include md {
+    flex: 0 0 auto;
+    display: flex;
+  }
+}
+
+.statusBtn,
+.photoBtn {
+  min-height: $tap-size;
+  padding: 0 10px;
+  border-radius: $radius-sm;
+  border: 1px solid $border;
+  background: $white;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.photoBtn {
+  width: $tap-size;
+  padding: 0;
+  font-size: 1.1rem;
+}
+
+.selected {
+  font-weight: 700;
+}
+
+.ok .selected {
+  border-color: $green;
+  background: $green-bg;
+  color: $green;
+}
+
+.issue .selected {
+  border-color: $red;
+  background: $red-bg;
+  color: $red;
+}
+
+.ask .selected {
+  border-color: $yellow;
+  background: $yellow-bg;
+  color: $yellow;
+}
+
+.note {
+  width: 100%;
+  min-height: $tap-size;
+  padding: 0 12px;
+  border-radius: $radius-sm;
+  border: 1px solid $border;
+
+  &:focus {
+    outline: 2px solid $primary;
+    outline-offset: -1px;
+  }
+}
+
+.photoWrap {
+  position: relative;
+  width: 120px;
+
+  img {
+    border-radius: $radius-sm;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.6);
+    color: $white;
+    cursor: pointer;
+  }
+}
+
+.visualTag,
+.aiTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.visualTag {
+  background: $primary-light;
+  color: $primary;
+}
+
+.aiTag {
+  background: $primary;
+  color: $white;
+}

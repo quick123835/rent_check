@@ -1,0 +1,24 @@
+// styles/_mixins.scss：RWD 斷點與共用樣式片段
+// 用法：@include md { ... } 寫平板以上的樣式；@include lg { ... } 寫桌機以上的樣式
+
+@use "variables" as *;
+
+// mobile-first：預設寫手機樣式，再往上覆寫
+@mixin md {
+  @media (min-width: $bp-md) {
+    @content;
+  }
+}
+
+@mixin lg {
+  @media (min-width: $bp-lg) {
+    @content;
+  }
+}
+
+@mixin card {
+  background: $white;
+  border: 1px solid $border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+}

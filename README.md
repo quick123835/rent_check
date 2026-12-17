@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 租安心｜AI 租約健檢
 
-## Getting Started
+拍照上傳租約，AI 依內政部「住宅租賃定型化契約應記載及不得記載事項」逐條檢查；看房時拍照讓 AI 找出看得見的問題，再搭配人工清單確認。
 
-First, run the development server:
+## 技術
+
+- Next.js（App Router）＋ JavaScript
+- Sass（SCSS Modules），mobile-first RWD
+- Claude API（`@anthropic-ai/sdk`）＋ Zod 結構化輸出
+
+## 開始
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # 填入 ANTHROPIC_API_KEY
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+沒有設定 `ANTHROPIC_API_KEY` 時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## 檔案結構
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+rent-check/
+├─ app/                              頁面與 API（Next.js App Router：資料夾 = 網址）
+│  ├─ layout.js                      全站版型：導覽列、頁尾免責聲明
+│  ├─ globals.scss                   全站樣式與共用 class（.btn、.container、.bottom-bar…）
+│  ├─ page.js                        首頁 /
+│  ├─ contract/                      合約健檢（三個步驟）
+│  │  ├─ page.js                     ① /contract          上傳照片或 PDF
+│  │  ├─ confirm/page.js             ② /contract/confirm  確認、修改辨識文字
+│  │  ├─ result/page.js              ③ /contract/result   健檢報告
+│  │  └─ contract.module.scss        三個頁面共用的樣式
+│  ├─ checklist/                     看房檢查 /checklist（AI 拍照 ＋ 人工清單）
+│  └─ api/                           後端 API（只在伺服器執行，API key 不會外流）
+│     ├─ extract/route.js            POST 照片／PDF → 合約文字
+│     ├─ analyze/route.js            POST 合約文字 → 逐條健檢結果
+│     └─ inspect/route.js            POST 看房照片 → 問題清單（對應到清單項目）
+│
+├─ components/                       UI 元件（每個元件一個資料夾：.js ＋ .module.scss）
+│  ├─ StepIndicator/                 合約健檢的步驟條
+│  ├─ UploadDropzone/                上傳區（拍照、選檔、拖曳、縮圖），合約與看房共用
+│  ├─ ClauseCard/                    健檢報告的單條結果卡片
+│  ├─ RiskSummary/                   健檢總覽（紅黃綠數量、缺漏事項）
+│  ├─ PhotoInspector/                AI 拍照檢查區塊與問題卡片
+│  └─ ChecklistItem/                 看房清單的單一項目
+│
+├─ lib/                              共用邏輯與資料
+│  ├─ anthropic.js                   Claude client、模型設定、錯誤處理（伺服器端）
+│  ├─ rules.js                       合約健檢規則（法規依據）→ 放進 AI 的 system prompt
+│  ├─ schemas.js                     AI 回傳格式（Zod）：ResultSchema、InspectSchema
+│  ├─ checklist-data.js              看房清單資料；visual: true 的項目交給 AI 判讀
+│  ├─ mock.js                        示範資料（沒有 API key 時使用）
+│  ├─ image.js                       前端圖片壓縮、轉 base64
+│  ├─ store.js                       頁面之間暫存資料、呼叫 API 的 postJSON
+│  └─ useMounted.js                  判斷是否已在瀏覽器掛載（安全讀取 storage）
+│
+├─ styles/                           Sass 共用設定
+│  ├─ _variables.scss                顏色、斷點、圓角等變數
+│  ├─ _mixins.scss                   RWD 斷點 mixin（md、lg）與 card 樣式
+│  └─ _index.scss                    打包上面兩個，元件用 @use "../../styles" as *;
+│
+├─ .env.example                      環境變數範本（複製成 .env.local）
+├─ jsconfig.json                     路徑別名：@/ 代表專案根目錄
+└─ next.config.mjs                   Next.js 設定
+```
 
-## Learn More
+## 資料流程
 
-To learn more about Next.js, take a look at the following resources:
+### 合約健檢
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+上傳頁 ──(照片 base64)──▶ /api/extract ──▶ Claude 辨識文字
+   │                                        │
+   ▼                                        ▼
+確認頁（使用者修正錯字）──(文字)──▶ /api/analyze ──▶ Claude 依 rules.js 比對
+                                              │      （Zod 固定輸出格式）
+                                              ▼
+                                         報告頁（紅 → 黃 → 綠）
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 看房檢查
 
-## Deploy on Vercel
+```
+① AI 拍照檢查 ──(照片)──▶ /api/inspect ──▶ Claude 找出看得見的問題
+                                              │
+                    checklistItemId 對應清單項目 ▼
+② 現場清單：自動標記（紅→有問題、黃→待問房東、綠→OK）＋ 人工勾選照片看不出的項目
+                                              │
+                                              ▼
+                              摘要：簽約前要問房東的問題
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 資料保存（隱私）
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| 資料 | 存在哪裡 | 何時清除 |
+|---|---|---|
+| 合約照片、看房照片 | 記憶體 | 重新整理頁面 |
+| 合約文字、健檢結果 | sessionStorage | 關閉分頁 |
+| 看房勾選紀錄（不含照片） | localStorage | 按「清除紀錄」 |
+
+伺服器不保存任何檔案，只轉送給 Claude API 分析。
+
+> `lib/rules.js` 的條文請在正式使用前對照全國法規資料庫的最新版本確認。

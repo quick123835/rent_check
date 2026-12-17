@@ -1,0 +1,59 @@
+// app/layout.module.scss：頂部導覽列與頁尾
+
+@use "../styles" as *;
+
+.header {
+  background: $white;
+  border-bottom: 1px solid $border;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.headerInner {
+  max-width: $container;
+  margin: 0 auto;
+  padding: 0 16px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  @include md {
+    padding: 0 24px;
+  }
+}
+
+.logo {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: $primary;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+  font-size: 0.9rem;
+
+  a {
+    padding: 8px 10px;
+    border-radius: $radius-sm;
+
+    &:hover {
+      background: $primary-light;
+    }
+  }
+}
+
+.footer {
+  max-width: $container;
+  margin: 0 auto;
+  padding: 24px 16px 140px;
+  font-size: 0.8rem;
+  color: $text-sub;
+  border-top: 1px solid $border;
+
+  p + p {
+    margin-top: 6px;
+  }
+}
