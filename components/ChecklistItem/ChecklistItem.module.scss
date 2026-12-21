@@ -133,3 +133,13 @@
   background: $primary;
   color: $white;
 }
+
+// 使用者標 OK、但 AI 從照片判斷有問題
+.aiWarning {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: $radius-sm;
+  background: $yellow-bg;
+  color: $yellow;
+  font-size: 0.85rem;
+}

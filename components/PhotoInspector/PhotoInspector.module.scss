@@ -162,3 +162,10 @@
   font-size: 0.8rem;
   color: $text-sub;
 }
+
+// 手動標 OK、但 AI 判斷有問題的提醒
+.conflict {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: $yellow;
+}

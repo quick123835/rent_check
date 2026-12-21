@@ -56,3 +56,12 @@ test("呼叫 AI 時：每張照片前加上編號，並標示分析來源", asyn
     { type: "text", text: "請檢查以上看房照片。" },
   ]);
 });
+
+test("提示詞要求特別檢查裸露電線與瓦斯（對應 outlets、gas）", async () => {
+  useGemini();
+  generateJSON.mockResolvedValue({ summary: "s", findings: [] });
+  await POST(jsonRequest({ files: [photo(1)] }));
+  const { system } = generateJSON.mock.calls[0][0];
+  expect(system).toMatch(/裸露或破損的電線.*red，對應 outlets/);
+  expect(system).toMatch(/瓦斯.*red，對應 gas/);
+});

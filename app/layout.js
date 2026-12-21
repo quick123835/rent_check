@@ -3,11 +3,11 @@
  * 全站共用版型：每一頁都會包在這裡面
  * 載入全站樣式（globals.scss），並放置導覽列與免責聲明
  */
+import { Suspense } from "react";
 import Link from "next/link";
 import "./globals.scss";
 import styles from "./layout.module.scss";
-// 只讀環境變數，不會載入 AI SDK
-import { getProvider } from "@/lib/ai/config";
+import AiNotice from "@/components/AiNotice/AiNotice";
 
 // 網頁標題與描述（瀏覽器分頁、SEO、分享預覽）
 export const metadata = {
@@ -50,10 +50,10 @@ export default function RootLayout({ children }) {
           <p>
             上傳的合約僅用於本次分析，系統不會保存檔案。租屋糾紛可洽各縣市政府地政局、消保官或法律扶助基金會。
           </p>
-          {/* 使用 Gemini 免費方案時，誠實揭露資料可能被用於改善服務 */}
-          {getProvider() === "gemini" && (
-            <p>目前使用 Gemini 免費方案，上傳內容可能被 Google 用於改善服務，請勿上傳含真實個資的合約。</p>
-          )}
+          {/* 目前用 Gemini 還是示範資料：每次請求時才決定，不在 build 時固定 */}
+          <Suspense fallback={null}>
+            <AiNotice />
+          </Suspense>
         </footer>
       </body>
     </html>

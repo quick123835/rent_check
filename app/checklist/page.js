@@ -15,7 +15,7 @@ import ChecklistItem from "@/components/ChecklistItem/ChecklistItem";
 import PhotoInspector from "@/components/PhotoInspector/PhotoInspector";
 import { CHECKLIST, ROOM_TYPES } from "@/lib/checklist-data";
 import { useMounted } from "@/lib/useMounted";
-import { firstIssueSectionId, mergeInspectAnswers } from "@/lib/inspect";
+import { applyInspectResult, firstIssueSectionId, isListed } from "@/lib/inspect";
 import styles from "./checklist.module.scss";
 
 // localStorage 的 key（勾選紀錄會保留，下次打開還在）
@@ -44,13 +44,22 @@ function ChecklistContent() {
   // AI 拍照檢查：照片與結果只放記憶體，不保存
   const [photos, setPhotos] = useState([]);
   const [inspect, setInspect] = useState(null);
+  // 這次 AI 實際標記了幾項、有幾項跟手動標記衝突（顯示在拍照檢查結果上）
+  const [marks, setMarks] = useState(null);
 
-  // AI 結果自動寫入清單：使用者已手動標記的項目不覆蓋
+  // AI 結果自動寫入清單：使用者已手動標記的項目不覆蓋，目前房型看不到的項目不寫入
   function applyInspect(result) {
     setInspect(result);
-    setAnswers((prev) => mergeInspectAnswers(prev, result.findings, photos));
+    // 示範資料不是依使用者的照片分析，不寫進清單
+    if (result.mock) {
+      setMarks(null);
+      return;
+    }
+    const { answers: next, marked, conflicts } = applyInspectResult(answers, result.findings, { photos, visibleIds });
+    setAnswers(next);
+    setMarks({ marked: marked.length, conflicts: conflicts.length });
     // 自動展開第一個有 AI 標記問題的分類
-    const sectionId = firstIssueSectionId(result.findings);
+    const sectionId = firstIssueSectionId(result.findings, visibleIds);
     if (sectionId) setOpenId(sectionId);
   }
 
@@ -74,11 +83,16 @@ function ChecklistContent() {
 
   // 進度與摘要用的統計
   const allItems = sections.flatMap((s) => s.items);
+  const visibleIds = new Set(allItems.map((it) => it.id));
   const doneCount = allItems.filter((it) => answers[it.id]?.status).length;
   const issues = allItems.filter((it) => answers[it.id]?.status === "issue");
   const asks = allItems.filter((it) => answers[it.id]?.status === "ask");
-  // AI 發現但不在清單裡的問題
-  const otherFindings = (inspect?.findings ?? []).filter((f) => f.checklistItemId === "none" && f.level !== "green");
+  // 使用者標 OK，但 AI 從照片判斷有問題的項目
+  const warnings = allItems.filter((it) => answers[it.id]?.status === "ok" && answers[it.id]?.aiWarning);
+  // AI 發現但沒寫進清單的問題（沒有對應項目，或目前房型看不到）；示範資料不算
+  const otherFindings = inspect?.mock
+    ? []
+    : (inspect?.findings ?? []).filter((f) => !isListed(f, visibleIds) && f.level !== "green");
 
   // 清除全部：勾選、照片、AI 結果
   function reset() {
@@ -86,6 +100,7 @@ function ChecklistContent() {
     setAnswers({});
     setPhotos([]);
     setInspect(null);
+    setMarks(null);
     setShowSummary(false);
   }
 
@@ -95,7 +110,7 @@ function ChecklistContent() {
       <p className="page-desc">先讓 AI 看照片找出看得見的問題，再用清單確認水壓、隔音這類照片看不出來的項目。</p>
 
       {/* 步驟 1：AI 拍照檢查 */}
-      <PhotoInspector photos={photos} onPhotosChange={setPhotos} result={inspect} onResult={applyInspect} />
+      <PhotoInspector photos={photos} onPhotosChange={setPhotos} result={inspect} marks={marks} onResult={applyInspect} />
 
       {/* 步驟 2：現場檢查清單 */}
       <header className={styles.stepHeader}>
@@ -165,7 +180,7 @@ function ChecklistContent() {
       {showSummary && (
         <section className={styles.summary}>
           <h2>📝 看房紀錄摘要</h2>
-          {issues.length === 0 && asks.length === 0 && otherFindings.length === 0 ? (
+          {issues.length === 0 && asks.length === 0 && otherFindings.length === 0 && warnings.length === 0 ? (
             <p>目前沒有標記問題，看起來不錯！</p>
           ) : (
             <>
@@ -178,6 +193,19 @@ function ChecklistContent() {
                         {answers[it.id].ai && "🤖 "}
                         {it.text}
                         {answers[it.id].note && <em>：{answers[it.id].note}</em>}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {warnings.length > 0 && (
+                <>
+                  <h3>⚠️ AI 判斷有問題，但你標為 OK</h3>
+                  <ul>
+                    {warnings.map((it) => (
+                      <li key={it.id}>
+                        {it.text}
+                        <em>：AI 認為「{answers[it.id].aiWarning.title}」，建議現場再確認</em>
                       </li>
                     ))}
                   </ul>
@@ -205,6 +233,9 @@ function ChecklistContent() {
                 ))}
                 {issues.map((it) => (
                   <li key={`fix-${it.id}`}>「{answers[it.id].note || it.text}」這個問題會在入住前處理嗎？修繕費用由誰負擔？</li>
+                ))}
+                {warnings.map((it) => (
+                  <li key={`warn-${it.id}`}>照片中看到「{answers[it.id].aiWarning.title}」，這是什麼狀況？入住前會處理嗎？</li>
                 ))}
                 {otherFindings.map((f, i) => (
                   <li key={`other-${i}`}>{f.suggestion}</li>

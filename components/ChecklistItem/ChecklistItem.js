@@ -4,7 +4,8 @@
  *
  * props：
  * - item：項目資料（lib/checklist-data.js）
- * - value：{ status, note, photo, ai }，ai=true 代表由 AI 自動標記
+ * - value：{ status, note, photo, ai, aiWarning }，ai=true 代表由 AI 自動標記；
+ *   aiWarning 是使用者標 OK、但 AI 從照片判斷有問題時留下的提醒
  * - onChange：更新後的 value 交給父層保存
  */
 "use client";
@@ -15,7 +16,7 @@ import styles from "./ChecklistItem.module.scss";
 
 export default function ChecklistItem({ item, value = {}, onChange }) {
   const fileRef = useRef(null);
-  const { status, note = "", photo, ai } = value;
+  const { status, note = "", photo, ai, aiWarning } = value;
 
   // 合併更新這個項目的資料，交給父層存起來
   function set(patch) {
@@ -47,8 +48,8 @@ export default function ChecklistItem({ item, value = {}, onChange }) {
               type="button"
               className={`${styles.statusBtn} ${status === key ? styles.selected : ""}`}
               aria-pressed={status === key}
-              // 使用者手動改過，就不再算是 AI 判讀的結果
-              onClick={() => set({ status: status === key ? undefined : key, ai: false })}
+              // 使用者手動改過，就不再算是 AI 判讀的結果；AI 的提醒也視為已確認
+              onClick={() => set({ status: status === key ? undefined : key, ai: false, aiWarning: undefined })}
             >
               {s.emoji} {s.label}
             </button>
@@ -60,6 +61,13 @@ export default function ChecklistItem({ item, value = {}, onChange }) {
         </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={handlePhoto} />
       </div>
+
+      {/* 使用者標 OK，但 AI 從照片判斷有問題 */}
+      {status === "ok" && aiWarning && (
+        <p className={styles.aiWarning}>
+          🤖 AI 從照片判斷「{aiWarning.title}」，但你標為 OK，請再確認一次。
+        </p>
+      )}
 
       {/* 有問題或待問時，才顯示備註欄 */}
       {(status === "issue" || status === "ask") && (

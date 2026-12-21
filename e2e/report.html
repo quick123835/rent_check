@@ -34,125 +34,157 @@
 <body>
 <main>
   <h1>租安心 E2E 測試報告</h1>
-  <p class="meta">測試日期：2026-12-21 ｜ 環境：本機開發伺服器（Next.js 16.5.3）＋ Claude 內建瀏覽器 ｜ AI：Gemini（<code>gemini-3.5-flash</code>，額度用完後改 <code>gemini-3.5-flash-lite</code>）<br>
-  測試素材在 <code>e2e/fixtures/</code>（虛構合約與模擬房間圖，由 <code>e2e/make-fixtures.mjs</code> 產生，不含真實個資）</p>
+  <p class="meta">測試日期：2026-12-22 ｜ 環境：正式版 build（<code>next build</code> + <code>next start</code>，Next.js 16.5.3）＋ Claude 內建瀏覽器 ｜ AI：Gemini（<code>gemini-3.5-flash</code> 當天回 503，改用 <code>gemini-3.5-flash-lite</code>）<br>
+  素材：房間照片是 Wikimedia Commons 的真實照片（<code>e2e/fixtures/photos/</code>，來源與授權見 <code>CREDITS.md</code>）；合約與菜單是虛構內容，由 <code>e2e/make-fixtures.mjs</code> 產生，不含真實個資。<br>
+  503／429 用本機假 Gemini 服務重現（<code>GOOGLE_GEMINI_BASE_URL</code> 指向本機），請求仍經過 App 的伺服器與 SDK，只是不呼叫 Google。這次共用掉 flash-lite 額度 6 次。</p>
 
   <div class="stats">
-    <div class="stat"><b>29</b>測試案例</div>
-    <div class="stat"><b style="color:var(--ok)">29</b>功能正常</div>
-    <div class="stat"><b style="color:var(--warn)">5</b>改進建議</div>
-    <div class="stat"><b>27</b>張截圖</div>
+    <div class="stat"><b>38</b>測試案例</div>
+    <div class="stat"><b style="color:var(--ok)">38</b>功能正常</div>
+    <div class="stat"><b style="color:var(--warn)">7</b>發現與建議</div>
+    <div class="stat"><b>43</b>張截圖</div>
   </div>
 
   <h2>發現與改進建議</h2>
-  <div class="finding bad"><b>1. Gemini 免費額度每天只有 20 次（最重要）</b><br>
-  實測時 <code>gemini-3.5-flash</code> 回 429：「limit: 20 requests per day on Free Tier」，要等 3 小時以上才恢復。一次完整合約健檢用 2 次、看房檢查用 1 次，Demo 前請避免重複測試，或準備第二個模型（<code>GEMINI_MODEL=gemini-3.5-flash-lite</code>）備援，也可以設定 <code>USE_MOCK_DATA=true</code> 改用示範資料。</div>
-  <div class="finding bad"><b>2. Gemini 503 要等 77～82 秒才顯示錯誤</b><br>
-  Google 回「high demand」時 SDK 會自動重試數次才放棄，使用者會看到很久的轉圈。可考慮縮短 SDK 重試次數，或在等待超過 30 秒時提示「AI 忙碌中」。</div>
-  <div class="finding"><b>3. 文字太短時按鈕停用但沒有說明</b>（E06）<br>
-  使用者不知道為什麼「開始健檢」不能按，建議顯示「至少 20 字」之類的提示。</div>
-  <div class="finding"><b>4. 金鑰錯誤訊息提到 <code>.env.local</code></b>（E08）<br>
-  對開發者有用，但正式環境的使用者看不懂；上線時建議改成「服務設定有誤，請稍後再試」，細節只記在伺服器 log。</div>
-  <div class="finding"><b>5. AI 漏判焦黑插座</b>（10）<br>
-  牆面照中的水漬、壁癌都抓到了，但焦黑插座沒被標出。模擬圖不夠擬真可能是原因，建議用真實照片再測；這也說明了「AI 判讀＋手動清單」混合設計的必要。</div>
+  <p class="meta">更新：第 2～6 點已在測試後修正，並用正式版＋本機假 Gemini 驗證。提示詞要求特別檢查電線與瓦斯；手動 OK 與 AI 判斷衝突時，項目與摘要都會提醒；「已自動標記」只計算真的有標記、且目前房型看得到的項目；示範資料不寫入清單；頁尾在每次請求時才判斷模式。下方截圖仍是修正前的畫面。</p>
+  <div class="finding bad"><b>1. Gemini 503 時使用者要等 2 分半鐘才看到錯誤（最重要）</b>（E01、E02）<br>
+  測試當天 <code>gemini-3.5-flash</code> 回 503「high demand」，從按下辨識到顯示錯誤約 140～150 秒，幾乎碰到前端 150 秒的逾時上限。用假服務立即回 503 時，SDK 試 5 次、6.5 秒就放棄，所以時間主要花在 Google 每次都拖很久才回 503，不是重試間隔。建議：縮短 SDK 每次請求的逾時（預設 30 秒）與重試次數，或遇到 503 時自動改用 <code>gemini-3.5-flash-lite</code>；等待超過 30 秒時提示「AI 忙碌中」。</div>
+  <div class="finding bad"><b>2. AI 沒有指出裸露電線的用電風險</b>（18）<br>
+  第 2 張照片牆上有破損外露的電線，AI 只描述成「管線周邊的壁癌與滲水」，沒有提到觸電或走火風險。這說明「AI 判讀＋手動清單」混合設計的必要；也可以在提示詞中要求特別檢查電線、插座與瓦斯管線。</div>
+  <div class="finding"><b>3. 手動標 OK 會蓋過 AI 找到的紅色問題，而且沒有提示</b>（19、20）<br>
+  天花板項目先手動標成 OK，AI 再從照片找到明顯漏水。依設計手動標記不被覆蓋，但摘要因此完全沒提到漏水。建議在該項目旁顯示「AI 判斷有問題，但你標為 OK」，讓使用者自己決定。</div>
+  <div class="finding"><b>4. 「已自動標記 N 個清單項目」數字偏多</b>（18）<br>
+  畫面顯示自動標記 4 個，實際只新標了 3 個：天花板那項是手動標記，沒被改動。另外 AI 標了「瓦斯熱水器」項目，但這項只適用整層住家和雅房，套房模式下看不到它。建議只計算真的有改動、且目前房型看得到的項目。</div>
+  <div class="finding"><b>5. 示範資料也會自動標進清單</b>（M02）<br>
+  <code>USE_MOCK_DATA=true</code> 時，示範結果的 3 個問題會寫進使用者的看房清單和 localStorage，雖然畫面有黃色提醒，但清單本身看不出來是示範資料。建議示範模式不要寫入清單，或標成「示範」。</div>
+  <div class="finding"><b>6. 正式版的頁尾文字在 build 時就固定了</b>（M01）<br>
+  用 <code>USE_MOCK_DATA=true</code> 啟動正式版時，頁尾仍寫「目前使用 Gemini 免費方案」，因為版面在 build 時就產生成靜態頁。開發模式沒有這個問題。部署時切換模式需要重新 build，或改成在使用者端讀取目前模式。</div>
+  <div class="finding"><b>7. 上次的兩個建議已修正</b>（E10、E05）<br>
+  文字太短時會顯示「還差 N 字才能開始健檢（至少 20 字）」；金鑰錯誤時使用者只看到「AI 服務設定有誤」，給開發者的 <code>.env.local</code> 提示只出現在伺服器 log。</div>
 
   <h2>測試案例</h2>
   <h3>合約健檢</h3>
   <table>
     <tr><th>#</th><th>情境</th><th>預期</th><th>結果</th></tr>
     <tr><td>C1</td><td>上傳合約照片</td><td>顯示縮圖、按鈕顯示頁數</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>C2</td><td>AI 辨識文字（Gemini）</td><td>跳到確認頁、文字正確</td><td class="pass">✓ 通過</td></tr>
-    <tr><td></td><td colspan="3">42 秒完成，10 個條款逐字正確，左側照片對照、右側可編輯</td></tr>
-    <tr><td>C3</td><td>AI 健檢（Gemini）</td><td>報告列出違規條款與話術</td><td class="pass">✓ 通過</td></tr>
-    <tr><td></td><td colspan="3">埋了 9 個問題全部抓到：6 紅（押金、稅費、報稅戶籍、違約金、修繕、拋棄審閱期）＋電費 1 黃、押金返還併入押金條；1 綠（租金租期）；標示「由 Gemini 分析」</td></tr>
-    <tr><td>C4</td><td>報告頁按上一頁</td><td>回到確認頁、不轉圈</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>C5</td><td>「檢查另一份」重新開始</td><td>清空上一份資料</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E01</td><td>Gemini 503（服務忙碌，實際發生）</td><td>顯示錯誤、文字保留可重試</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E02</td><td>Gemini 429（額度用完，實際發生）</td><td>顯示額度上限訊息</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E03</td><td>上傳 .txt</td><td>「不支援的格式」</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E04</td><td>上傳超過 3MB 的 PDF</td><td>「超過 3MB」</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E05</td><td>上傳不是合約的圖（菜單）</td><td>「看起來不是租賃契約」</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E06</td><td>文字少於 20 字</td><td>不能送出</td><td class="note">✓ 通過＊</td></tr>
-    <tr><td>E07</td><td>沒有結果直接開報告頁</td><td>「還沒有健檢結果」</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E08</td><td>API 金鑰無效</td><td>中文錯誤訊息</td><td class="note">✓ 通過＊</td></tr>
-    <tr><td>E09</td><td>伺服器斷線</td><td>「無法連線到伺服器」、文字保留</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>C2</td><td>AI 辨識文字（flash-lite）</td><td>跳到確認頁、文字正確</td><td class="pass">✓ 通過</td></tr>
+    <tr><td></td><td colspan="3">約 10 秒完成，10 個條款逐字正確；出租人、承租人姓名與地址自動遮蔽成〔…〕</td></tr>
+    <tr><td>C3</td><td>確認頁手動加入電話、身分證字號</td><td>黃色提示偵測到個資，可「立即遮蔽」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>C4</td><td>AI 健檢（flash-lite）</td><td>報告列出違規條款與話術</td><td class="pass">✓ 通過</td></tr>
+    <tr><td></td><td colspan="3">約 20 秒完成。埋的 9 個問題全部抓到：7 紅（押金過高、押金返還、稅費、報稅戶籍、違約金、修繕、拋棄審閱期）、1 黃（電費）、1 綠（租金租期），另列出「提前終止的預告期間」沒寫到</td></tr>
+    <tr><td>C5</td><td>報告頁按上一頁</td><td>回到確認頁、文字保留、不轉圈</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>C6</td><td>「檢查另一份」</td><td>清空上一份的文字與結果</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>C7</td><td>改用貼上文字＋載入範例合約</td><td>顯示範例並偵測到個資</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E01</td><td>Gemini 503（flash 實際發生）</td><td>顯示錯誤、照片保留可重試</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td>E02</td><td>Gemini 503（假服務重現）</td><td>同上；SDK 重試 5 次、6.5 秒放棄</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E03</td><td>Gemini 429（健檢時額度用完）</td><td>顯示額度上限、文字已遮蔽並保留</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E05</td><td>API 金鑰無效（真的送到 Google）</td><td>使用者看到設定有誤，提示只在 log</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E07</td><td>上傳 .txt</td><td>「不支援的格式」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E08</td><td>上傳超過 3MB 的 PDF</td><td>「超過 3MB」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E09</td><td>上傳不是合約的圖（菜單）</td><td>「看起來不是租賃契約」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E10</td><td>文字少於 20 字</td><td>按鈕停用，顯示還差幾字</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E11</td><td>文字超過 30,000 字</td><td>按鈕停用，提示分段檢查</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E12</td><td>沒有結果直接開報告頁</td><td>「還沒有健檢結果」</td><td class="pass">✓ 通過</td></tr>
   </table>
 
   <h3>看房清單</h3>
   <table>
     <tr><th>#</th><th>情境</th><th>預期</th><th>結果</th></tr>
-    <tr><td>L1</td><td>手動勾選＋備註</td><td>存進 localStorage</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>L2</td><td>上傳 2 張房間照片</td><td>顯示縮圖與張數</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>L3</td><td>AI 拍照檢查（Gemini）</td><td>列出問題、依嚴重度排序</td><td class="pass">✓ 通過</td></tr>
-    <tr><td></td><td colspan="3">抓到天花板水漬、壁癌、鐵窗無逃生口（3 紅），漏判焦黑插座（見建議 5）</td></tr>
-    <tr><td>L4</td><td>AI 結果自動標進清單</td><td>標 🤖、附照片與備註</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>L5</td><td>不覆蓋手動標記</td><td>手動項目維持原狀</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>L6</td><td>產生摘要</td><td>問題＋要問房東的問題</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>L7</td><td>重新整理頁面</td><td>勾選保留、照片不保存</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>L8</td><td>沒有標記時產生摘要</td><td>「目前沒有標記問題」</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E10</td><td>拍照檢查上傳 PDF</td><td>「這裡只能上傳照片」</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E11</td><td>上傳非房間照片（菜單）</td><td>AI 說明無法判斷、不誤標清單</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>E12</td><td>清除紀錄：取消／確定</td><td>取消不清除、確定全部清空</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L1</td><td>沒有標記時產生摘要</td><td>「目前沒有標記問題」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L2</td><td>手動勾選＋備註</td><td>進度更新、存進 localStorage</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L3</td><td>上傳 4 張真實房間照片</td><td>顯示縮圖與張數</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L4</td><td>AI 拍照檢查（flash-lite）</td><td>列出問題、依嚴重度排序</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td></td><td colspan="3">約 20 秒完成：天花板水漬、牆面壁癌滲水（2 紅），鐵窗逃生口、熱水器周邊牆面（2 黃）；漏掉裸露電線（見建議 2）</td></tr>
+    <tr><td>L5</td><td>AI 結果自動標進清單</td><td>標「AI 已判讀」、附照片與備註</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L6</td><td>不覆蓋手動標記</td><td>手動標 OK 的天花板維持 OK</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td>L7</td><td>產生摘要</td><td>問題＋要問房東的問題</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L8</td><td>重新整理頁面</td><td>勾選保留、照片不保存</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L9</td><td>正常臥室照片</td><td>不誤報紅色問題</td><td class="pass">✓ 通過</td></tr>
+    <tr><td></td><td colspan="3">只提醒「採光偏暗」（黃）與「有對外窗」（綠）</td></tr>
+    <tr><td>L10</td><td>切換房型（套房 → 整層住家）</td><td>清單項目隨房型改變</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E04</td><td>Gemini 429（拍照檢查時額度用完）</td><td>顯示額度上限、照片保留</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E06</td><td>伺服器斷線</td><td>「無法連線到伺服器」、照片保留</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E13</td><td>拍照檢查上傳 PDF</td><td>「這裡只能上傳照片」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E14</td><td>上傳第 7 張照片</td><td>「最多 6 張，多出的檔案已略過」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E15</td><td>上傳非房間照片（菜單）</td><td>AI 說明無法判斷、不誤標清單</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E16</td><td>清除紀錄：取消／確定</td><td>取消不清除、確定全部清空</td><td class="pass">✓ 通過</td></tr>
   </table>
 
-  <h3>其他</h3>
+  <h3>示範資料模式與其他</h3>
   <table>
     <tr><th>#</th><th>情境</th><th>預期</th><th>結果</th></tr>
-    <tr><td>R1</td><td>首頁</td><td>兩個功能入口</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>R2</td><td>手機版（375px）合約上傳</td><td>出現「拍照」按鈕、按鈕固定在底部</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>R3</td><td>手機版看房清單</td><td>單欄、沒有橫向捲軸</td><td class="pass">✓ 通過</td></tr>
-    <tr><td>R4</td><td>使用 Gemini 時的頁尾提醒</td><td>顯示免費方案資料用途</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>M01</td><td><code>USE_MOCK_DATA=true</code> 合約健檢</td><td>不呼叫 AI，報告顯示示範提醒</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td>M02</td><td><code>USE_MOCK_DATA=true</code> 拍照檢查</td><td>不呼叫 AI，結果顯示示範提醒</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td>R1</td><td>首頁</td><td>兩個功能入口、頁尾隱私提醒</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>R2</td><td>手機版（375px）健檢報告</td><td>單欄、按鈕固定在底部</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>R3</td><td>手機版看房清單</td><td>出現「拍照」按鈕、沒有橫向捲軸</td><td class="pass">✓ 通過</td></tr>
   </table>
-  <p class="meta">＊功能正常，但有改進建議（見上方）。</p>
+  <p class="meta">＊功能正常，但有發現或建議（見上方）。</p>
 
   <h2>截圖：合約健檢 正確流程</h2>
   <div class="gallery">
     <figure><img src="screenshots/01-home.jpg" alt=""><figcaption>R1 首頁</figcaption></figure>
     <figure><img src="screenshots/02-contract-upload.jpg" alt=""><figcaption>C1 上傳合約照片</figcaption></figure>
-    <figure><img src="screenshots/03-contract-extracting.jpg" alt=""><figcaption>C2 AI 辨識中（頁尾顯示 Gemini 隱私提醒）</figcaption></figure>
-    <figure><img src="screenshots/04-contract-confirm.jpg" alt=""><figcaption>C2 確認頁：照片與辨識文字對照</figcaption></figure>
-    <figure><img src="screenshots/05-contract-analyzing.jpg" alt=""><figcaption>C3 AI 健檢中</figcaption></figure>
-    <figure><img src="screenshots/06-contract-result.jpg" alt=""><figcaption>C3 健檢報告：6 紅 1 黃 1 綠</figcaption></figure>
-    <figure><img src="screenshots/07-contract-result-more.jpg" alt=""><figcaption>C3 條款卡片：原文、說明、話術、依據</figcaption></figure>
+    <figure><img src="screenshots/03-contract-extracting.jpg" alt=""><figcaption>C2 AI 辨識中</figcaption></figure>
+    <figure><img src="screenshots/04-contract-confirm.jpg" alt=""><figcaption>C2 確認頁：姓名與地址已自動遮蔽</figcaption></figure>
+    <figure><img src="screenshots/05-pii-warning.jpg" alt=""><figcaption>C3 手動加入電話、身分證字號後的提示</figcaption></figure>
+    <figure><img src="screenshots/06-pii-masked.jpg" alt=""><figcaption>C3 按「立即遮蔽」後</figcaption></figure>
+    <figure><img src="screenshots/07-contract-analyzing.jpg" alt=""><figcaption>C4 AI 健檢中</figcaption></figure>
+    <figure><img src="screenshots/08-contract-result.jpg" alt=""><figcaption>C4 健檢報告：7 紅 1 黃 1 綠</figcaption></figure>
+    <figure><img src="screenshots/09-contract-result-more.jpg" alt=""><figcaption>C4 條款卡片：原文、說明、話術、依據</figcaption></figure>
+    <figure><img src="screenshots/10-contract-back.jpg" alt=""><figcaption>C5 按上一頁回到確認頁</figcaption></figure>
+    <figure><img src="screenshots/11-contract-new-check.jpg" alt=""><figcaption>C6 檢查另一份</figcaption></figure>
+    <figure><img src="screenshots/12-paste-sample.jpg" alt=""><figcaption>C7 貼上文字＋載入範例合約</figcaption></figure>
   </div>
 
   <h2>截圖：合約健檢 錯誤流程</h2>
   <div class="gallery">
-    <figure><img src="screenshots/E01-gemini-503.jpg" alt=""><figcaption>E01 Gemini 503 服務忙碌</figcaption></figure>
-    <figure><img src="screenshots/E02-gemini-429.jpg" alt=""><figcaption>E02 Gemini 429 額度用完</figcaption></figure>
-    <figure><img src="screenshots/E03-unsupported-file.jpg" alt=""><figcaption>E03 不支援的檔案格式</figcaption></figure>
-    <figure><img src="screenshots/E04-pdf-too-large.png" alt=""><figcaption>E04 PDF 超過 3MB</figcaption></figure>
-    <figure><img src="screenshots/E05-not-a-contract.jpg" alt=""><figcaption>E05 不是租賃契約</figcaption></figure>
-    <figure><img src="screenshots/E06-text-too-short.jpg" alt=""><figcaption>E06 文字太短：按鈕停用但沒有說明</figcaption></figure>
-    <figure><img src="screenshots/E07-no-result.jpg" alt=""><figcaption>E07 沒有健檢結果</figcaption></figure>
-    <figure><img src="screenshots/E08-invalid-api-key.jpg" alt=""><figcaption>E08 API 金鑰無效</figcaption></figure>
-    <figure><img src="screenshots/E09-server-offline.png" alt=""><figcaption>E09 伺服器斷線</figcaption></figure>
+    <figure><img src="screenshots/E01-gemini-503-real.jpg" alt=""><figcaption>E01 Gemini 503（實際發生，約 2 分半鐘）</figcaption></figure>
+    <figure><img src="screenshots/E02-gemini-503-simulated.jpg" alt=""><figcaption>E02 Gemini 503（假服務重現）</figcaption></figure>
+    <figure><img src="screenshots/E03-gemini-429-contract.jpg" alt=""><figcaption>E03 健檢時額度用完，文字已遮蔽並保留</figcaption></figure>
+    <figure><img src="screenshots/E05-invalid-api-key.jpg" alt=""><figcaption>E05 API 金鑰無效</figcaption></figure>
+    <figure><img src="screenshots/E07-unsupported-file.jpg" alt=""><figcaption>E07 不支援的格式</figcaption></figure>
+    <figure><img src="screenshots/E08-pdf-too-large.jpg" alt=""><figcaption>E08 PDF 超過 3MB</figcaption></figure>
+    <figure><img src="screenshots/E09-not-a-contract.jpg" alt=""><figcaption>E09 不是租賃契約</figcaption></figure>
+    <figure><img src="screenshots/E10-text-too-short.jpg" alt=""><figcaption>E10 文字太短，顯示還差幾字</figcaption></figure>
+    <figure><img src="screenshots/E11-text-too-long.jpg" alt=""><figcaption>E11 超過 30,000 字上限</figcaption></figure>
+    <figure><img src="screenshots/E12-no-result.jpg" alt=""><figcaption>E12 沒有結果直接開報告頁</figcaption></figure>
   </div>
 
   <h2>截圖：看房清單 正確流程</h2>
   <div class="gallery">
-    <figure><img src="screenshots/08-checklist-start.jpg" alt=""><figcaption>L1 看房檢查頁</figcaption></figure>
-    <figure><img src="screenshots/09-checklist-photos.jpg" alt=""><figcaption>L2 上傳兩張房間照片</figcaption></figure>
-    <figure><img src="screenshots/10-checklist-ai-result.jpg" alt=""><figcaption>L3 AI 檢查結果：自動標記 3 項</figcaption></figure>
-    <figure><img src="screenshots/11-checklist-items.jpg" alt=""><figcaption>L1／L5 手動勾選與備註保留</figcaption></figure>
-    <figure><img src="screenshots/12-checklist-ai-marked.jpg" alt=""><figcaption>L4 清單項目標示「AI 已判讀」並附照片</figcaption></figure>
-    <figure><img src="screenshots/13-checklist-summary.jpg" alt=""><figcaption>L6 看房紀錄摘要</figcaption></figure>
+    <figure><img src="screenshots/13-checklist-start.jpg" alt=""><figcaption>看房清單起始畫面</figcaption></figure>
+    <figure><img src="screenshots/14-checklist-summary-empty.jpg" alt=""><figcaption>L1 沒有標記時的摘要</figcaption></figure>
+    <figure><img src="screenshots/15-checklist-manual.jpg" alt=""><figcaption>L2 手動勾選與備註</figcaption></figure>
+    <figure><img src="screenshots/16-checklist-photos.jpg" alt=""><figcaption>L3 上傳 4 張真實房間照片</figcaption></figure>
+    <figure><img src="screenshots/17-checklist-inspecting.jpg" alt=""><figcaption>L4 AI 檢查中</figcaption></figure>
+    <figure><img src="screenshots/18-checklist-ai-result.jpg" alt=""><figcaption>L4 AI 結果：2 紅 2 黃</figcaption></figure>
+    <figure><img src="screenshots/19-checklist-ai-marked.jpg" alt=""><figcaption>L5 清單項目標「AI 已判讀」並附照片</figcaption></figure>
+    <figure><img src="screenshots/20-checklist-summary.jpg" alt=""><figcaption>L7 看房紀錄摘要</figcaption></figure>
+    <figure><img src="screenshots/21-checklist-reload.jpg" alt=""><figcaption>L8 重新整理後勾選保留、照片清空</figcaption></figure>
+    <figure><img src="screenshots/22-checklist-normal-room.jpg" alt=""><figcaption>L9 正常臥室照片</figcaption></figure>
+    <figure><img src="screenshots/23-checklist-room-type.jpg" alt=""><figcaption>L10 切換成整層住家</figcaption></figure>
   </div>
 
   <h2>截圖：看房清單 錯誤流程</h2>
   <div class="gallery">
-    <figure><img src="screenshots/E10-checklist-pdf.jpg" alt=""><figcaption>E10 只能上傳照片</figcaption></figure>
-    <figure><img src="screenshots/E11-checklist-not-room.jpg" alt=""><figcaption>E11 非看房照片</figcaption></figure>
-    <figure><img src="screenshots/E12-checklist-cleared.jpg" alt=""><figcaption>E12 清除紀錄後</figcaption></figure>
+    <figure><img src="screenshots/E04-gemini-429-checklist.jpg" alt=""><figcaption>E04 拍照檢查時額度用完</figcaption></figure>
+    <figure><img src="screenshots/E06-server-offline.jpg" alt=""><figcaption>E06 伺服器斷線</figcaption></figure>
+    <figure><img src="screenshots/E13-checklist-pdf.jpg" alt=""><figcaption>E13 只能上傳照片</figcaption></figure>
+    <figure><img src="screenshots/E14-checklist-too-many.jpg" alt=""><figcaption>E14 超過 6 張</figcaption></figure>
+    <figure><img src="screenshots/E15-checklist-not-room.jpg" alt=""><figcaption>E15 非看房照片</figcaption></figure>
+    <figure><img src="screenshots/E16-checklist-cleared.jpg" alt=""><figcaption>E16 清除紀錄後</figcaption></figure>
   </div>
 
-  <h2>截圖：手機版</h2>
+  <h2>截圖：示範資料模式與手機版</h2>
   <div class="gallery">
-    <figure class="tall"><img src="screenshots/14-mobile-contract.jpg" alt=""><figcaption>R2 手機版合約上傳</figcaption></figure>
-    <figure class="tall"><img src="screenshots/15-mobile-checklist.jpg" alt=""><figcaption>R3 手機版看房清單</figcaption></figure>
+    <figure><img src="screenshots/M01-mock-contract.jpg" alt=""><figcaption>M01 示範模式的健檢報告</figcaption></figure>
+    <figure><img src="screenshots/M02-mock-checklist.jpg" alt=""><figcaption>M02 示範模式的拍照檢查</figcaption></figure>
+    <figure class="tall"><img src="screenshots/24-mobile-contract.jpg" alt=""><figcaption>R2 手機版健檢報告</figcaption></figure>
+    <figure class="tall"><img src="screenshots/25-mobile-checklist.jpg" alt=""><figcaption>R3 手機版看房清單</figcaption></figure>
   </div>
 
-  <p class="meta" style="margin-top:40px">點圖片可開原圖。畫面左下角的「N」是 Next.js 開發模式指示器，正式版不會出現。</p>
+  <p class="meta" style="margin-top:40px">點圖片可開原圖。</p>
 </main>
 <script>
   document.querySelectorAll("figure img").forEach((img) => img.addEventListener("click", () => window.open(img.src)));

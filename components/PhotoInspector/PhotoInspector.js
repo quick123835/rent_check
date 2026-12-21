@@ -5,6 +5,7 @@
  * props：
  * - photos / onPhotosChange：照片清單（由父層保管，結果卡片才能顯示對應縮圖）
  * - result / onResult：AI 結果；父層收到後會自動寫入清單
+ * - marks：父層寫入清單後的統計 { marked, conflicts }（示範資料不寫入，為 null）
  */
 "use client";
 
@@ -24,7 +25,7 @@ const LEVEL_LABEL = {
 const ORDER = { red: 0, yellow: 1, green: 2 };
 
 // AI 拍照檢查：上傳看房照片 → AI 找出看得見的問題
-export default function PhotoInspector({ photos, onPhotosChange, result, onResult }) {
+export default function PhotoInspector({ photos, onPhotosChange, result, marks, onResult }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,8 +45,6 @@ export default function PhotoInspector({ photos, onPhotosChange, result, onResul
 
   // 依嚴重程度排序：紅 → 黃 → 綠
   const findings = [...(result?.findings ?? [])].sort((a, b) => (ORDER[a.level] ?? 3) - (ORDER[b.level] ?? 3));
-  // 有對應到清單項目的發現數量
-  const autoMarked = findings.filter((f) => f.checklistItemId !== "none").length;
 
   return (
     <section className={styles.box}>
@@ -80,12 +79,15 @@ export default function PhotoInspector({ photos, onPhotosChange, result, onResul
       {result && !loading && (
         <div className={styles.result}>
           {result.mock && (
-            <p className={styles.mock}>⚠️ 目前是示範資料（未呼叫 AI），結果不是依你的照片分析。</p>
+            <p className={styles.mock}>⚠️ 目前是示範資料（未呼叫 AI），結果不是依你的照片分析，也不會標記到下方清單。</p>
           )}
           <p className={styles.summary}>{result.summary}</p>
           {/* 顯示這次是 AI 分析還是示範資料 */}
           {result.provider && <p className={styles.provider}>由 {result.provider} 分析</p>}
-          {autoMarked > 0 && <p className={styles.marked}>✅ 已自動標記 {autoMarked} 個清單項目，請到下方確認。</p>}
+          {marks?.marked > 0 && <p className={styles.marked}>✅ 已自動標記 {marks.marked} 個清單項目，請到下方確認。</p>}
+          {marks?.conflicts > 0 && (
+            <p className={styles.conflict}>⚠️ 有 {marks.conflicts} 個你標為 OK 的項目，AI 從照片判斷有問題，請到下方確認。</p>
+          )}
 
           <ul className={styles.findings}>
             {findings.map((f, i) => {

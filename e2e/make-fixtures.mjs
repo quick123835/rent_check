@@ -1,5 +1,6 @@
 // e2e/make-fixtures.mjs
 // 產生手動 E2E 測試用的素材（虛構內容，不含真實個資）：node e2e/make-fixtures.mjs
+// 房間照片改用網路上的真實照片，放在 fixtures/photos/，來源與授權見 photos/CREDITS.md
 import { writeFileSync } from "node:fs";
 
 const dir = new URL("./fixtures/", import.meta.url);
@@ -45,40 +46,9 @@ const menu = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700">
 </g></svg>`;
 writeFileSync(new URL("not-contract.svg", dir), menu);
 
-// 3. 房間：天花板與牆角水漬、壁癌、焦黑插座
-const wall = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900">
-<defs><radialGradient id="m"><stop offset="0" stop-color="#3b3a2a" stop-opacity=".85"/><stop offset=".6" stop-color="#6b6a4a" stop-opacity=".55"/><stop offset="1" stop-color="#9a9878" stop-opacity="0"/></radialGradient>
-<radialGradient id="w"><stop offset="0" stop-color="#b08a4a" stop-opacity=".7"/><stop offset="1" stop-color="#c8a86a" stop-opacity="0"/></radialGradient></defs>
-<rect width="1200" height="160" fill="#e9e6dc"/>
-<rect y="160" width="1200" height="620" fill="#ecebe4"/>
-<rect y="780" width="1200" height="120" fill="#8a6a4a"/>
-<line x1="0" y1="160" x2="1200" y2="160" stroke="#cfcabb" stroke-width="4"/>
-<ellipse cx="300" cy="120" rx="220" ry="70" fill="url(#w)"/>
-<ellipse cx="300" cy="120" rx="140" ry="40" fill="none" stroke="#9c7a3c" stroke-width="3" opacity=".6"/>
-<ellipse cx="1080" cy="700" rx="200" ry="160" fill="url(#m)"/>
-<ellipse cx="1130" cy="560" rx="90" ry="110" fill="url(#m)"/>
-<g fill="#f7f6f0" opacity=".9"><circle cx="1040" cy="690" r="14"/><circle cx="1100" cy="640" r="10"/><circle cx="1070" cy="740" r="12"/></g>
-<rect x="520" y="600" width="120" height="160" rx="10" fill="#f8f8f4" stroke="#bbb" stroke-width="3"/>
-<rect x="548" y="640" width="14" height="38" fill="#333"/><rect x="598" y="640" width="14" height="38" fill="#333"/>
-<ellipse cx="580" cy="650" rx="60" ry="50" fill="#1a1208" opacity=".55"/>
-<path d="M580 600 q-30 -60 10 -120 q20 -40 -10 -80" stroke="#2a2016" stroke-width="10" fill="none" opacity=".5"/>
-</svg>`;
-writeFileSync(new URL("room-wall.svg", dir), wall);
-
-// 4. 房間：窗戶裝鐵窗、沒有逃生口
-const bars = Array.from({ length: 11 }, (_, i) => `<rect x="${330 + i * 54}" y="180" width="10" height="460" fill="#555"/>`).join("");
-const windowSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900">
-<rect width="1200" height="900" fill="#efeee8"/>
-<rect x="300" y="160" width="600" height="500" fill="#9cc7e6" stroke="#ddd" stroke-width="20"/>
-<rect x="320" y="400" width="560" height="10" fill="#555"/>${bars}
-<rect x="300" y="660" width="600" height="30" fill="#d8d5cc"/>
-<text x="600" y="800" font-family="'Microsoft JhengHei',sans-serif" font-size="30" fill="#666" text-anchor="middle">（套房唯一對外窗，整面固定式鐵窗）</text>
-</svg>`;
-writeFileSync(new URL("room-window.svg", dir), windowSvg);
-
-// 5. 不支援的格式
+// 3. 不支援的格式
 writeFileSync(new URL("notes.txt", dir), "這不是圖片也不是 PDF");
 
-// 6. 超過 3MB 的 PDF
+// 4. 超過 3MB 的 PDF
 writeFileSync(new URL("big.pdf", dir), Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(3.2 * 1024 * 1024, 32)]));
 console.log("fixtures ready");
