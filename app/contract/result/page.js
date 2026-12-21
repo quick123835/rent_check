@@ -13,7 +13,13 @@ import styles from "../contract.module.scss";
 // 排序用：紅色最優先
 const ORDER = { red: 0, yellow: 1, green: 2 };
 
+// key={bfcacheId}：重新分析後跳回本頁時，重新讀取最新的結果（見 app/contract/page.js 的說明）
 export default function ResultPage() {
+  const { bfcacheId } = useRouter();
+  return <ResultContent key={bfcacheId} />;
+}
+
+function ResultContent() {
   const router = useRouter();
   const mounted = useMounted();
 

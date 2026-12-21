@@ -2,7 +2,7 @@
 // 對照照片修正 AI 辨識的文字（也可以直接貼上文字）→ 呼叫 /api/analyze → 跳到報告頁
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import StepIndicator from "@/components/StepIndicator/StepIndicator";
 import { getFiles, getText, setText, setResult, postJSON } from "@/lib/store";
@@ -11,8 +11,10 @@ import { useMounted } from "@/lib/useMounted";
 import styles from "../contract.module.scss";
 
 // sessionStorage 只能在瀏覽器讀取，等掛載後再渲染內容
+// key={bfcacheId}：按鈕跳頁時重新讀取暫存；瀏覽器上一頁／下一頁時保留編輯中的文字
 export default function ConfirmPage() {
-  return useMounted() ? <ConfirmContent /> : null;
+  const { bfcacheId } = useRouter();
+  return useMounted() ? <ConfirmContent key={bfcacheId} /> : null;
 }
 
 function ConfirmContent() {
@@ -21,6 +23,11 @@ function ConfirmContent() {
   const [previews] = useState(() => getFiles().filter((f) => f.preview).map((f) => f.preview));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // 跳到下一頁時 loading 維持 true（避免跳頁前閃一下表單）。
+  // cacheComponents 會用 <Activity> 把離開的頁面藏起來並保留 state，
+  // 所以在頁面被藏起來時重設，否則按「上一頁」回來會一直顯示 Loading。
+  useLayoutEffect(() => () => setLoading(false), []);
 
   // 修改文字時同步存到 sessionStorage，返回時不會遺失
   function update(value) {

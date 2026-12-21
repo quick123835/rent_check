@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Jest 覆蓋率報告（npm run test:coverage 產生）
+    "coverage/**",
   ]),
 ]);
 

@@ -2,19 +2,32 @@
 // 上傳照片或 PDF → 呼叫 /api/extract 辨識文字 → 跳到確認頁
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import StepIndicator from "@/components/StepIndicator/StepIndicator";
 import UploadDropzone from "@/components/UploadDropzone/UploadDropzone";
 import { getFiles, setFiles, setText, setResult, postJSON } from "@/lib/store";
 import styles from "./contract.module.scss";
 
+// cacheComponents 會保留離開頁面的 state（見 Next 文件 Preserving UI state）
+// 用 bfcacheId 當 key：按鈕跳頁（push）時重新建立、從暫存重新讀取；
+// 瀏覽器上一頁／下一頁時保留原本的畫面
 export default function UploadPage() {
+  const { bfcacheId } = useRouter();
+  return <UploadContent key={bfcacheId} />;
+}
+
+function UploadContent() {
   const router = useRouter();
   // 從確認頁返回時，保留已上傳的檔案
   const [files, setLocalFiles] = useState(() => getFiles());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // 跳到下一頁時 loading 維持 true（避免跳頁前閃一下表單）。
+  // cacheComponents 會用 <Activity> 把離開的頁面藏起來並保留 state，
+  // 所以在頁面被藏起來時重設，否則按「上一頁」回來會一直顯示 Loading。
+  useLayoutEffect(() => () => setLoading(false), []);
 
   // 同時更新畫面 state 與跨頁暫存
   function updateFiles(next) {
