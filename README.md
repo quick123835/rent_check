@@ -14,6 +14,7 @@
 npm install
 cp .env.example .env.local   # 選擇 AI_PROVIDER 並填入對應的金鑰
 npm run dev                  # http://localhost:3000
+npm test                     # 執行測試（npm run test:watch 監看、npm run test:coverage 覆蓋率）
 ```
 
 | 環境變數 | 說明 |
@@ -64,6 +65,7 @@ rent-check/
 │  ├─ rules.js                       合約健檢規則（法規依據）→ 放進 AI 的 system prompt
 │  ├─ schemas.js                     AI 回傳格式（Zod）：ResultSchema、InspectSchema
 │  ├─ checklist-data.js              看房清單資料；visual: true 的項目交給 AI 判讀
+│  ├─ inspect.js                     AI 看房結果套用到清單（純函式，方便測試）
 │  ├─ mock.js                        示範資料（沒有 API key 時使用）
 │  ├─ image.js                       前端圖片壓縮、轉 base64
 │  ├─ store.js                       頁面之間暫存資料、呼叫 API 的 postJSON
@@ -74,6 +76,10 @@ rent-check/
 │  ├─ _mixins.scss                   RWD 斷點 mixin（md、lg）與 card 樣式
 │  └─ _index.scss                    打包上面兩個，元件用 @use "../../styles" as *;
 │
+├─ __tests__/                        Jest 測試（lib、api、components，結構對應原始碼）
+├─ jest.config.js                    Jest 設定（next/jest）
+├─ jest.env.js                       測試前清掉 AI 金鑰，避免真的呼叫 AI
+├─ jest.setup.js                     載入 @testing-library/jest-dom
 ├─ .env.example                      環境變數範本（複製成 .env.local）
 ├─ jsconfig.json                     路徑別名：@/ 代表專案根目錄
 └─ next.config.mjs                   Next.js 設定
@@ -131,3 +137,19 @@ API route ──▶ generateJSON({ system, parts, schema })
 - 輸入統一用 `parts`（文字、圖片、PDF），各適配器負責轉成自家格式
 - 輸出統一用 Zod schema 驗證，前端拿到的格式不會因為換 AI 而改變
 - 新增其他 AI：在 `lib/ai/` 加一個適配器，並登記到 `config.js` 與 `index.js`
+
+## 測試
+
+使用 Jest ＋ React Testing Library，**測試不會呼叫真的 AI**：
+
+- `jest.env.js` 會清掉 `.env.local` 裡的金鑰（next/jest 預設會載入它）
+- AI 相關測試一律 mock 掉 SDK 或適配器，只驗證送出的參數與回傳處理
+
+| 資料夾 | 測什麼 |
+|---|---|
+| `__tests__/lib` | 規則表、Zod schema、清單資料、AI 結果套用、暫存與 postJSON、供應商選擇、錯誤訊息、Gemini／Claude 適配器 |
+| `__tests__/api` | 三支 API 的輸入驗證、示範模式、呼叫 AI 的參數、錯誤狀態碼 |
+| `__tests__/components` | 條款卡片、總覽、步驟、清單項目、上傳區、AI 拍照檢查 |
+
+伺服器端測試在檔案開頭加 `@jest-environment node`，其他預設在 jsdom 執行。
+圖片壓縮需要 canvas（jsdom 沒有），這部分以瀏覽器實測為主。

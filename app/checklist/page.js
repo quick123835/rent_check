@@ -15,6 +15,7 @@ import ChecklistItem from "@/components/ChecklistItem/ChecklistItem";
 import PhotoInspector from "@/components/PhotoInspector/PhotoInspector";
 import { CHECKLIST, ROOM_TYPES } from "@/lib/checklist-data";
 import { useMounted } from "@/lib/useMounted";
+import { firstIssueSectionId, mergeInspectAnswers } from "@/lib/inspect";
 import styles from "./checklist.module.scss";
 
 // localStorage 的 key（勾選紀錄會保留，下次打開還在）
@@ -47,32 +48,10 @@ function ChecklistContent() {
   // AI 結果自動寫入清單：使用者已手動標記的項目不覆蓋
   function applyInspect(result) {
     setInspect(result);
-    const STATUS_BY_LEVEL = { red: "issue", yellow: "ask", green: "ok" };
-    setAnswers((prev) => {
-      const next = { ...prev };
-      // 同一項目有多個發現時，以最嚴重的為準（findings 依 red → yellow → green 處理）
-      const sorted = [...result.findings].sort(
-        (a, b) => ["red", "yellow", "green"].indexOf(a.level) - ["red", "yellow", "green"].indexOf(b.level)
-      );
-      const touched = new Set();
-      for (const f of sorted) {
-        const id = f.checklistItemId;
-        if (id === "none" || touched.has(id)) continue;
-        if (prev[id]?.status && !prev[id]?.ai) continue; // 使用者自己標的，不動
-        touched.add(id);
-        next[id] = {
-          status: STATUS_BY_LEVEL[f.level],
-          note: f.level === "yellow" ? f.suggestion : f.title,
-          photo: photos[f.photoIndex - 1]?.preview,
-          ai: true,
-        };
-      }
-      return next;
-    });
+    setAnswers((prev) => mergeInspectAnswers(prev, result.findings, photos));
     // 自動展開第一個有 AI 標記問題的分類
-    const firstIssue = result.findings.find((f) => f.checklistItemId !== "none" && f.level !== "green");
-    const section = CHECKLIST.find((s) => s.items.some((it) => it.id === firstIssue?.checklistItemId));
-    if (section) setOpenId(section.id);
+    const sectionId = firstIssueSectionId(result.findings);
+    if (sectionId) setOpenId(sectionId);
   }
 
   // 勾選變動時自動存檔；照片不存（隱私考量，且 localStorage 容量有限）
