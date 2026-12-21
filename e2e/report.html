@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>租安心 E2E 測試報告</title>
+<style>
+  :root { --ok: #2e7d5b; --bad: #c0392b; --warn: #b7791f; --line: #e5e2da; --sub: #6b6b6b; }
+  body { font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; margin: 0; background: #f6f5f1; color: #222; line-height: 1.6; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { margin: 0 0 4px; }
+  h2 { margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { margin: 24px 0 8px; }
+  .meta { color: var(--sub); font-size: .9rem; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; min-width: 120px; }
+  .stat b { display: block; font-size: 1.6rem; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: .92rem; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #efede6; }
+  .pass { color: var(--ok); font-weight: bold; white-space: nowrap; }
+  .note { color: var(--warn); font-weight: bold; white-space: nowrap; }
+  .fail { color: var(--bad); font-weight: bold; white-space: nowrap; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { width: 100%; display: block; border-bottom: 1px solid var(--line); cursor: zoom-in; }
+  figure.tall img { max-height: 520px; object-fit: contain; background: #eee; }
+  figcaption { padding: 8px 10px; font-size: .88rem; }
+  .finding { background: #fff; border-left: 4px solid var(--warn); border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
+  .finding.bad { border-color: var(--bad); }
+  code { background: #eceae3; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>租安心 E2E 測試報告</h1>
+  <p class="meta">測試日期：2026-12-21 ｜ 環境：本機開發伺服器（Next.js 16.5.3）＋ Claude 內建瀏覽器 ｜ AI：Gemini（<code>gemini-3.5-flash</code>，額度用完後改 <code>gemini-3.5-flash-lite</code>）<br>
+  測試素材在 <code>e2e/fixtures/</code>（虛構合約與模擬房間圖，由 <code>e2e/make-fixtures.mjs</code> 產生，不含真實個資）</p>
+
+  <div class="stats">
+    <div class="stat"><b>29</b>測試案例</div>
+    <div class="stat"><b style="color:var(--ok)">29</b>功能正常</div>
+    <div class="stat"><b style="color:var(--warn)">5</b>改進建議</div>
+    <div class="stat"><b>27</b>張截圖</div>
+  </div>
+
+  <h2>發現與改進建議</h2>
+  <div class="finding bad"><b>1. Gemini 免費額度每天只有 20 次（最重要）</b><br>
+  實測時 <code>gemini-3.5-flash</code> 回 429：「limit: 20 requests per day on Free Tier」，要等 3 小時以上才恢復。一次完整合約健檢用 2 次、看房檢查用 1 次，Demo 前請避免重複測試，或準備第二個模型（<code>GEMINI_MODEL=gemini-3.5-flash-lite</code>）／Claude 金鑰備援。</div>
+  <div class="finding bad"><b>2. Gemini 503 要等 77～82 秒才顯示錯誤</b><br>
+  Google 回「high demand」時 SDK 會自動重試數次才放棄，使用者會看到很久的轉圈。可考慮縮短 SDK 重試次數，或在等待超過 30 秒時提示「AI 忙碌中」。</div>
+  <div class="finding"><b>3. 文字太短時按鈕停用但沒有說明</b>（E06）<br>
+  使用者不知道為什麼「開始健檢」不能按，建議顯示「至少 20 字」之類的提示。</div>
+  <div class="finding"><b>4. 金鑰錯誤訊息提到 <code>.env.local</code></b>（E08）<br>
+  對開發者有用，但正式環境的使用者看不懂；上線時建議改成「服務設定有誤，請稍後再試」，細節只記在伺服器 log。</div>
+  <div class="finding"><b>5. AI 漏判焦黑插座</b>（10）<br>
+  牆面照中的水漬、壁癌都抓到了，但焦黑插座沒被標出。模擬圖不夠擬真可能是原因，建議用真實照片再測；這也說明了「AI 判讀＋手動清單」混合設計的必要。</div>
+
+  <h2>測試案例</h2>
+  <h3>合約健檢</h3>
+  <table>
+    <tr><th>#</th><th>情境</th><th>預期</th><th>結果</th></tr>
+    <tr><td>C1</td><td>上傳合約照片</td><td>顯示縮圖、按鈕顯示頁數</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>C2</td><td>AI 辨識文字（Gemini）</td><td>跳到確認頁、文字正確</td><td class="pass">✓ 通過</td></tr>
+    <tr><td></td><td colspan="3">42 秒完成，10 個條款逐字正確，左側照片對照、右側可編輯</td></tr>
+    <tr><td>C3</td><td>AI 健檢（Gemini）</td><td>報告列出違規條款與話術</td><td class="pass">✓ 通過</td></tr>
+    <tr><td></td><td colspan="3">埋了 9 個問題全部抓到：6 紅（押金、稅費、報稅戶籍、違約金、修繕、拋棄審閱期）＋電費 1 黃、押金返還併入押金條；1 綠（租金租期）；標示「由 Gemini 分析」</td></tr>
+    <tr><td>C4</td><td>報告頁按上一頁</td><td>回到確認頁、不轉圈</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>C5</td><td>「檢查另一份」重新開始</td><td>清空上一份資料</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E01</td><td>Gemini 503（服務忙碌，實際發生）</td><td>顯示錯誤、文字保留可重試</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E02</td><td>Gemini 429（額度用完，實際發生）</td><td>顯示額度上限訊息</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E03</td><td>上傳 .txt</td><td>「不支援的格式」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E04</td><td>上傳超過 3MB 的 PDF</td><td>「超過 3MB」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E05</td><td>上傳不是合約的圖（菜單）</td><td>「看起來不是租賃契約」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E06</td><td>文字少於 20 字</td><td>不能送出</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td>E07</td><td>沒有結果直接開報告頁</td><td>「還沒有健檢結果」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E08</td><td>API 金鑰無效</td><td>中文錯誤訊息</td><td class="note">✓ 通過＊</td></tr>
+    <tr><td>E09</td><td>伺服器斷線</td><td>「無法連線到伺服器」、文字保留</td><td class="pass">✓ 通過</td></tr>
+  </table>
+
+  <h3>看房清單</h3>
+  <table>
+    <tr><th>#</th><th>情境</th><th>預期</th><th>結果</th></tr>
+    <tr><td>L1</td><td>手動勾選＋備註</td><td>存進 localStorage</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L2</td><td>上傳 2 張房間照片</td><td>顯示縮圖與張數</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L3</td><td>AI 拍照檢查（Gemini）</td><td>列出問題、依嚴重度排序</td><td class="pass">✓ 通過</td></tr>
+    <tr><td></td><td colspan="3">抓到天花板水漬、壁癌、鐵窗無逃生口（3 紅），漏判焦黑插座（見建議 5）</td></tr>
+    <tr><td>L4</td><td>AI 結果自動標進清單</td><td>標 🤖、附照片與備註</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L5</td><td>不覆蓋手動標記</td><td>手動項目維持原狀</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L6</td><td>產生摘要</td><td>問題＋要問房東的問題</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L7</td><td>重新整理頁面</td><td>勾選保留、照片不保存</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>L8</td><td>沒有標記時產生摘要</td><td>「目前沒有標記問題」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E10</td><td>拍照檢查上傳 PDF</td><td>「這裡只能上傳照片」</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E11</td><td>上傳非房間照片（菜單）</td><td>AI 說明無法判斷、不誤標清單</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>E12</td><td>清除紀錄：取消／確定</td><td>取消不清除、確定全部清空</td><td class="pass">✓ 通過</td></tr>
+  </table>
+
+  <h3>其他</h3>
+  <table>
+    <tr><th>#</th><th>情境</th><th>預期</th><th>結果</th></tr>
+    <tr><td>R1</td><td>首頁</td><td>兩個功能入口</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>R2</td><td>手機版（375px）合約上傳</td><td>出現「拍照」按鈕、按鈕固定在底部</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>R3</td><td>手機版看房清單</td><td>單欄、沒有橫向捲軸</td><td class="pass">✓ 通過</td></tr>
+    <tr><td>R4</td><td>使用 Gemini 時的頁尾提醒</td><td>顯示免費方案資料用途</td><td class="pass">✓ 通過</td></tr>
+  </table>
+  <p class="meta">＊功能正常，但有改進建議（見上方）。</p>
+
+  <h2>截圖：合約健檢 正確流程</h2>
+  <div class="gallery">
+    <figure><img src="screenshots/01-home.jpg" alt=""><figcaption>R1 首頁</figcaption></figure>
+    <figure><img src="screenshots/02-contract-upload.jpg" alt=""><figcaption>C1 上傳合約照片</figcaption></figure>
+    <figure><img src="screenshots/03-contract-extracting.jpg" alt=""><figcaption>C2 AI 辨識中（頁尾顯示 Gemini 隱私提醒）</figcaption></figure>
+    <figure><img src="screenshots/04-contract-confirm.jpg" alt=""><figcaption>C2 確認頁：照片與辨識文字對照</figcaption></figure>
+    <figure><img src="screenshots/05-contract-analyzing.jpg" alt=""><figcaption>C3 AI 健檢中</figcaption></figure>
+    <figure><img src="screenshots/06-contract-result.jpg" alt=""><figcaption>C3 健檢報告：6 紅 1 黃 1 綠</figcaption></figure>
+    <figure><img src="screenshots/07-contract-result-more.jpg" alt=""><figcaption>C3 條款卡片：原文、說明、話術、依據</figcaption></figure>
+  </div>
+
+  <h2>截圖：合約健檢 錯誤流程</h2>
+  <div class="gallery">
+    <figure><img src="screenshots/E01-gemini-503.jpg" alt=""><figcaption>E01 Gemini 503 服務忙碌</figcaption></figure>
+    <figure><img src="screenshots/E02-gemini-429.jpg" alt=""><figcaption>E02 Gemini 429 額度用完</figcaption></figure>
+    <figure><img src="screenshots/E03-unsupported-file.jpg" alt=""><figcaption>E03 不支援的檔案格式</figcaption></figure>
+    <figure><img src="screenshots/E04-pdf-too-large.png" alt=""><figcaption>E04 PDF 超過 3MB</figcaption></figure>
+    <figure><img src="screenshots/E05-not-a-contract.jpg" alt=""><figcaption>E05 不是租賃契約</figcaption></figure>
+    <figure><img src="screenshots/E06-text-too-short.jpg" alt=""><figcaption>E06 文字太短：按鈕停用但沒有說明</figcaption></figure>
+    <figure><img src="screenshots/E07-no-result.jpg" alt=""><figcaption>E07 沒有健檢結果</figcaption></figure>
+    <figure><img src="screenshots/E08-invalid-api-key.jpg" alt=""><figcaption>E08 API 金鑰無效</figcaption></figure>
+    <figure><img src="screenshots/E09-server-offline.png" alt=""><figcaption>E09 伺服器斷線</figcaption></figure>
+  </div>
+
+  <h2>截圖：看房清單 正確流程</h2>
+  <div class="gallery">
+    <figure><img src="screenshots/08-checklist-start.jpg" alt=""><figcaption>L1 看房檢查頁</figcaption></figure>
+    <figure><img src="screenshots/09-checklist-photos.jpg" alt=""><figcaption>L2 上傳兩張房間照片</figcaption></figure>
+    <figure><img src="screenshots/10-checklist-ai-result.jpg" alt=""><figcaption>L3 AI 檢查結果：自動標記 3 項</figcaption></figure>
+    <figure><img src="screenshots/11-checklist-items.jpg" alt=""><figcaption>L1／L5 手動勾選與備註保留</figcaption></figure>
+    <figure><img src="screenshots/12-checklist-ai-marked.jpg" alt=""><figcaption>L4 清單項目標示「AI 已判讀」並附照片</figcaption></figure>
+    <figure><img src="screenshots/13-checklist-summary.jpg" alt=""><figcaption>L6 看房紀錄摘要</figcaption></figure>
+  </div>
+
+  <h2>截圖：看房清單 錯誤流程</h2>
+  <div class="gallery">
+    <figure><img src="screenshots/E10-checklist-pdf.jpg" alt=""><figcaption>E10 只能上傳照片</figcaption></figure>
+    <figure><img src="screenshots/E11-checklist-not-room.jpg" alt=""><figcaption>E11 非看房照片</figcaption></figure>
+    <figure><img src="screenshots/E12-checklist-cleared.jpg" alt=""><figcaption>E12 清除紀錄後</figcaption></figure>
+  </div>
+
+  <h2>截圖：手機版</h2>
+  <div class="gallery">
+    <figure class="tall"><img src="screenshots/14-mobile-contract.jpg" alt=""><figcaption>R2 手機版合約上傳</figcaption></figure>
+    <figure class="tall"><img src="screenshots/15-mobile-checklist.jpg" alt=""><figcaption>R3 手機版看房清單</figcaption></figure>
+  </div>
+
+  <p class="meta" style="margin-top:40px">點圖片可開原圖。畫面左下角的「N」是 Next.js 開發模式指示器，正式版不會出現。</p>
+</main>
+<script>
+  document.querySelectorAll("figure img").forEach((img) => img.addEventListener("click", () => window.open(img.src)));
+</script>
+</body>
+</html>

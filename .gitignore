@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# E2E：超過大小上限的測試檔，由 e2e/make-fixtures.mjs 產生
+/e2e/fixtures/big.pdf
