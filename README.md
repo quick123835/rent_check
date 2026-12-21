@@ -6,26 +6,24 @@
 
 - Next.js（App Router）＋ JavaScript
 - Sass（SCSS Modules），mobile-first RWD
-- AI 可切換：Gemini（`@google/genai`，有免費額度）或 Claude（`@anthropic-ai/sdk`），搭配 Zod 結構化輸出
+- AI：Gemini 免費方案（`@google/genai`），搭配 Zod 結構化輸出
 
 ## 開始
 
 ```bash
 npm install
-cp .env.example .env.local   # 選擇 AI_PROVIDER 並填入對應的金鑰
+cp .env.example .env.local   # 填入 GEMINI_API_KEY
 npm run dev                  # http://localhost:3000
 npm test                     # 執行測試（npm run test:watch 監看、npm run test:coverage 覆蓋率）
 ```
 
 | 環境變數 | 說明 |
 |---|---|
-| `AI_PROVIDER` | `gemini`（預設）或 `claude` |
 | `GEMINI_API_KEY` | 到 [Google AI Studio](https://aistudio.google.com/apikey) 免費申請 |
-| `ANTHROPIC_API_KEY` | 到 [Claude Console](https://platform.claude.com) 申請（付費） |
-| `GEMINI_MODEL` / `CLAUDE_MODEL` | 選填，覆蓋預設模型 |
+| `GEMINI_MODEL` | 選填，覆蓋預設模型（預設 `gemini-3.5-flash`） |
 | `USE_MOCK_DATA` | 設成 `true` 時不呼叫 AI，一律回傳示範資料（額度用完時用來測試畫面） |
 
-`USE_MOCK_DATA=true`，或選到的那一家沒有金鑰時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。示範資料取自 E2E 測試時 Gemini 的實際回應（虛構的合約與房間照片），改完 `.env.local` 後重新啟動 `npm run dev` 即可切換。
+`USE_MOCK_DATA=true`，或沒有填 `GEMINI_API_KEY` 時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。示範資料取自 E2E 測試時 Gemini 的實際回應（虛構的合約與房間照片），改完 `.env.local` 後重新啟動 `npm run dev` 即可切換。
 
 > ⚠️ Gemini 免費方案的資料可能被 Google 用於改善服務，示範時請用範例合約；使用 Gemini 時頁尾會自動顯示提醒。
 
@@ -59,9 +57,8 @@ rent-check/
 ├─ lib/                              共用邏輯與資料
 │  ├─ ai/                            AI 共用模組（API 只引用這裡，換廠商不用改程式）
 │  │  ├─ index.js                    generateText、generateJSON：依設定轉給對應的適配器
-│  │  ├─ config.js                   讀 AI_PROVIDER 與金鑰，決定 gemini / claude / mock
+│  │  ├─ config.js                   讀金鑰與 USE_MOCK_DATA，決定 gemini / mock
 │  │  ├─ gemini.js                   Gemini 適配器（Interactions API，store: false）
-│  │  ├─ claude.js                   Claude 適配器（messages.parse + Zod）
 │  │  └─ errors.js                   統一錯誤格式與中文訊息
 │  ├─ rules.js                       合約健檢規則（法規依據）→ 放進 AI 的 system prompt
 │  ├─ schemas.js                     AI 回傳格式（Zod）：ResultSchema、InspectSchema
@@ -93,10 +90,10 @@ rent-check/
 ### 合約健檢
 
 ```
-上傳頁 ──(照片 base64)──▶ /api/extract ──▶ Claude 辨識文字
+上傳頁 ──(照片 base64)──▶ /api/extract ──▶ Gemini 辨識文字
    │                                        │
    ▼                                        ▼
-確認頁（使用者修正錯字）──(文字)──▶ /api/analyze ──▶ Claude 依 rules.js 比對
+確認頁（使用者修正錯字）──(文字)──▶ /api/analyze ──▶ Gemini 依 rules.js 比對
                                               │      （Zod 固定輸出格式）
                                               ▼
                                          報告頁（紅 → 黃 → 綠）
@@ -105,7 +102,7 @@ rent-check/
 ### 看房檢查
 
 ```
-① AI 拍照檢查 ──(照片)──▶ /api/inspect ──▶ Claude 找出看得見的問題
+① AI 拍照檢查 ──(照片)──▶ /api/inspect ──▶ Gemini 找出看得見的問題
                                               │
                     checklistItemId 對應清單項目 ▼
 ② 現場清單：自動標記（紅→有問題、黃→待問房東、綠→OK）＋ 人工勾選照片看不出的項目
@@ -133,20 +130,20 @@ rent-check/
 
 > `lib/rules.js` 的條文請在正式使用前對照全國法規資料庫的最新版本確認。
 
-## 切換 AI
+## AI 串接
 
-所有 AI 呼叫都經過 `lib/ai/index.js`：
+所有 AI 呼叫都經過 `lib/ai/index.js`，API route 不直接碰 SDK：
 
 ```
 API route ──▶ generateJSON({ system, parts, schema })
                  │
-                 ├─ AI_PROVIDER=gemini ──▶ lib/ai/gemini.js ──▶ Gemini
-                 └─ AI_PROVIDER=claude ──▶ lib/ai/claude.js ──▶ Claude
+                 ├─ 有 GEMINI_API_KEY ──────────▶ lib/ai/gemini.js ──▶ Gemini（免費方案）
+                 └─ 沒有金鑰或 USE_MOCK_DATA=true ──▶ lib/mock.js 示範資料
 ```
 
-- 輸入統一用 `parts`（文字、圖片、PDF），各適配器負責轉成自家格式
-- 輸出統一用 Zod schema 驗證，前端拿到的格式不會因為換 AI 而改變
-- 新增其他 AI：在 `lib/ai/` 加一個適配器，並登記到 `config.js` 與 `index.js`
+- 輸入統一用 `parts`（文字、圖片、PDF），由適配器轉成 Gemini 的格式
+- 輸出統一用 Zod schema 驗證，前端拿到的格式固定
+- 之後要換其他 AI：在 `lib/ai/` 加一個同樣介面（`generateText`、`generateJSON`）的適配器，改 `index.js` 即可
 
 ## 測試
 
@@ -157,7 +154,7 @@ API route ──▶ generateJSON({ system, parts, schema })
 
 | 資料夾 | 測什麼 |
 |---|---|
-| `__tests__/lib` | 規則表、Zod schema、清單資料、AI 結果套用、暫存與 postJSON、供應商選擇、錯誤訊息、Gemini／Claude 適配器 |
+| `__tests__/lib` | 規則表、Zod schema、清單資料、AI 結果套用、暫存與 postJSON、AI 設定、錯誤訊息、Gemini 適配器 |
 | `__tests__/api` | 三支 API 的輸入驗證、示範模式、呼叫 AI 的參數、錯誤狀態碼 |
 | `__tests__/components` | 條款卡片、總覽、步驟、清單項目、上傳區、AI 拍照檢查 |
 

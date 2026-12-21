@@ -83,7 +83,7 @@ export default function PhotoInspector({ photos, onPhotosChange, result, onResul
             <p className={styles.mock}>⚠️ 目前是示範資料（未呼叫 AI），結果不是依你的照片分析。</p>
           )}
           <p className={styles.summary}>{result.summary}</p>
-          {/* 顯示這次是哪一家 AI 分析的 */}
+          {/* 顯示這次是 AI 分析還是示範資料 */}
           {result.provider && <p className={styles.provider}>由 {result.provider} 分析</p>}
           {autoMarked > 0 && <p className={styles.marked}>✅ 已自動標記 {autoMarked} 個清單項目，請到下方確認。</p>}
 

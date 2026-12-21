@@ -6,14 +6,14 @@ import { AIError, fromStatus, toErrorResponse } from "@/lib/ai/errors";
 
 describe("fromStatus", () => {
   test.each([401, 403])("%i → 金鑰無效", (status) => {
-    const err = fromStatus(status, "Claude");
+    const err = fromStatus(status, "Gemini");
     expect(err).toBeInstanceOf(AIError);
     // 使用者看到的訊息不提伺服器設定檔
     expect(err.message).toBe("AI 服務設定有誤，暫時無法使用，請稍後再試或聯絡網站管理員。");
     expect(err.message).not.toContain(".env");
     expect(err.status).toBe(500);
     // 給開發者的提示留在 hint
-    expect(err.hint).toContain("Claude API key 無效");
+    expect(err.hint).toContain("Gemini API key 無效");
   });
 
   test("Gemini 金鑰錯誤回 400，從 message 辨識", () => {
@@ -45,7 +45,7 @@ describe("fromStatus", () => {
 
   test("保留原始錯誤在 cause，方便除錯", () => {
     const cause = new Error("raw");
-    expect(fromStatus(500, "Claude", cause).cause).toBe(cause);
+    expect(fromStatus(500, "Gemini", cause).cause).toBe(cause);
   });
 });
 
@@ -60,7 +60,7 @@ describe("toErrorResponse", () => {
   });
 
   test("金鑰錯誤：前端只拿到通用訊息，設定提示只印在伺服器 log", async () => {
-    const res = toErrorResponse(fromStatus(401, "Claude"));
+    const res = toErrorResponse(fromStatus(401, "Gemini"));
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain(".env");
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining(".env.local"));

@@ -9,7 +9,6 @@ import { generateJSON } from "@/lib/ai/gemini";
 import { clearAIEnv, jsonRequest, useGemini } from "./helpers";
 
 jest.mock("@/lib/ai/gemini", () => ({ generateText: jest.fn(), generateJSON: jest.fn() }));
-jest.mock("@/lib/ai/claude", () => ({ generateText: jest.fn(), generateJSON: jest.fn() }));
 
 const CONTRACT = "第一條 押金為三個月租金。第二條 承租人不得申報租賃費用支出。";
 

@@ -9,7 +9,6 @@ import { generateText } from "@/lib/ai/gemini";
 import { clearAIEnv, jsonRequest, useGemini } from "./helpers";
 
 jest.mock("@/lib/ai/gemini", () => ({ generateText: jest.fn(), generateJSON: jest.fn() }));
-jest.mock("@/lib/ai/claude", () => ({ generateText: jest.fn(), generateJSON: jest.fn() }));
 
 const img = { mediaType: "image/jpeg", data: "IMG" };
 const pdf = { mediaType: "application/pdf", data: "PDF" };

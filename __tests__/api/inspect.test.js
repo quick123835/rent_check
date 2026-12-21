@@ -4,11 +4,10 @@
 // POST /api/inspect：照片驗證、示範模式分配照片編號、照片標號後送 AI
 import { POST } from "@/app/api/inspect/route";
 import { MOCK_INSPECT } from "@/lib/mock";
-import { generateJSON } from "@/lib/ai/claude";
-import { clearAIEnv, jsonRequest } from "./helpers";
+import { generateJSON } from "@/lib/ai/gemini";
+import { clearAIEnv, jsonRequest, useGemini } from "./helpers";
 
 jest.mock("@/lib/ai/gemini", () => ({ generateText: jest.fn(), generateJSON: jest.fn() }));
-jest.mock("@/lib/ai/claude", () => ({ generateText: jest.fn(), generateJSON: jest.fn() }));
 
 const photo = (n) => ({ mediaType: "image/jpeg", data: `P${n}` });
 
@@ -40,13 +39,12 @@ test("示範模式：只上傳一張時，photoIndex 都指向第 1 張", async 
   for (const f of data.findings) expect(f.photoIndex).toBe(1);
 });
 
-test("使用 Claude 時：每張照片前加上編號，並標示分析來源", async () => {
-  process.env.AI_PROVIDER = "claude";
-  process.env.ANTHROPIC_API_KEY = "test-key";
+test("呼叫 AI 時：每張照片前加上編號，並標示分析來源", async () => {
+  useGemini();
   generateJSON.mockResolvedValue({ summary: "s", findings: [] });
 
   const res = await POST(jsonRequest({ files: [photo(1), photo(2)] }));
-  expect(await res.json()).toEqual({ summary: "s", findings: [], provider: "Claude" });
+  expect(await res.json()).toEqual({ summary: "s", findings: [], provider: "Gemini" });
 
   const { parts, system } = generateJSON.mock.calls[0][0];
   expect(system).toContain("leak");

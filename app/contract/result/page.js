@@ -56,7 +56,7 @@ function ResultContent() {
       <h1 className="page-title">健檢報告</h1>
       <p className="page-desc">
         紅色優先處理，簽約前和房東確認清楚。
-        {/* 顯示這次是哪一家 AI 分析的 */}
+        {/* 顯示這次是 AI 分析還是示範資料 */}
         {result.provider && <small>（由 {result.provider} 分析）</small>}
       </p>
 

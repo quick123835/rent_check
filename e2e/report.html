@@ -46,7 +46,7 @@
 
   <h2>發現與改進建議</h2>
   <div class="finding bad"><b>1. Gemini 免費額度每天只有 20 次（最重要）</b><br>
-  實測時 <code>gemini-3.5-flash</code> 回 429：「limit: 20 requests per day on Free Tier」，要等 3 小時以上才恢復。一次完整合約健檢用 2 次、看房檢查用 1 次，Demo 前請避免重複測試，或準備第二個模型（<code>GEMINI_MODEL=gemini-3.5-flash-lite</code>）／Claude 金鑰備援。</div>
+  實測時 <code>gemini-3.5-flash</code> 回 429：「limit: 20 requests per day on Free Tier」，要等 3 小時以上才恢復。一次完整合約健檢用 2 次、看房檢查用 1 次，Demo 前請避免重複測試，或準備第二個模型（<code>GEMINI_MODEL=gemini-3.5-flash-lite</code>）備援，也可以設定 <code>USE_MOCK_DATA=true</code> 改用示範資料。</div>
   <div class="finding bad"><b>2. Gemini 503 要等 77～82 秒才顯示錯誤</b><br>
   Google 回「high demand」時 SDK 會自動重試數次才放棄，使用者會看到很久的轉圈。可考慮縮短 SDK 重試次數，或在等待超過 30 秒時提示「AI 忙碌中」。</div>
   <div class="finding"><b>3. 文字太短時按鈕停用但沒有說明</b>（E06）<br>
