@@ -48,11 +48,15 @@ export default function ResultPage() {
     <div className="container">
       <StepIndicator current={2} />
       <h1 className="page-title">健檢報告</h1>
-      <p className="page-desc">紅色優先處理，簽約前和房東確認清楚。</p>
+      <p className="page-desc">
+        紅色優先處理，簽約前和房東確認清楚。
+        {/* 顯示這次是哪一家 AI 分析的 */}
+        {result.provider && <small>（由 {result.provider} 分析）</small>}
+      </p>
 
       {result.mock && (
         <p className={styles.mockNotice}>
-          ⚠️ 目前是示範資料（尚未設定 ANTHROPIC_API_KEY），結果不是依你的合約分析。
+          ⚠️ 目前是示範資料（尚未設定 AI 金鑰），結果不是依你的合約分析。
         </p>
       )}
 

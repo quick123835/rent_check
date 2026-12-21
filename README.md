@@ -6,17 +6,26 @@
 
 - Next.js（App Router）＋ JavaScript
 - Sass（SCSS Modules），mobile-first RWD
-- Claude API（`@anthropic-ai/sdk`）＋ Zod 結構化輸出
+- AI 可切換：Gemini（`@google/genai`，有免費額度）或 Claude（`@anthropic-ai/sdk`），搭配 Zod 結構化輸出
 
 ## 開始
 
 ```bash
 npm install
-cp .env.example .env.local   # 填入 ANTHROPIC_API_KEY
+cp .env.example .env.local   # 選擇 AI_PROVIDER 並填入對應的金鑰
 npm run dev                  # http://localhost:3000
 ```
 
-沒有設定 `ANTHROPIC_API_KEY` 時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。
+| 環境變數 | 說明 |
+|---|---|
+| `AI_PROVIDER` | `gemini`（預設）或 `claude` |
+| `GEMINI_API_KEY` | 到 [Google AI Studio](https://aistudio.google.com/apikey) 免費申請 |
+| `ANTHROPIC_API_KEY` | 到 [Claude Console](https://platform.claude.com) 申請（付費） |
+| `GEMINI_MODEL` / `CLAUDE_MODEL` | 選填，覆蓋預設模型 |
+
+選到的那一家沒有金鑰時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。
+
+> ⚠️ Gemini 免費方案的資料可能被 Google 用於改善服務，示範時請用範例合約；使用 Gemini 時頁尾會自動顯示提醒。
 
 ## 檔案結構
 
@@ -46,7 +55,12 @@ rent-check/
 │  └─ ChecklistItem/                 看房清單的單一項目
 │
 ├─ lib/                              共用邏輯與資料
-│  ├─ anthropic.js                   Claude client、模型設定、錯誤處理（伺服器端）
+│  ├─ ai/                            AI 共用模組（API 只引用這裡，換廠商不用改程式）
+│  │  ├─ index.js                    generateText、generateJSON：依設定轉給對應的適配器
+│  │  ├─ config.js                   讀 AI_PROVIDER 與金鑰，決定 gemini / claude / mock
+│  │  ├─ gemini.js                   Gemini 適配器（Interactions API，store: false）
+│  │  ├─ claude.js                   Claude 適配器（messages.parse + Zod）
+│  │  └─ errors.js                   統一錯誤格式與中文訊息
 │  ├─ rules.js                       合約健檢規則（法規依據）→ 放進 AI 的 system prompt
 │  ├─ schemas.js                     AI 回傳格式（Zod）：ResultSchema、InspectSchema
 │  ├─ checklist-data.js              看房清單資料；visual: true 的項目交給 AI 判讀
@@ -102,3 +116,18 @@ rent-check/
 伺服器不保存任何檔案，只轉送給 Claude API 分析。
 
 > `lib/rules.js` 的條文請在正式使用前對照全國法規資料庫的最新版本確認。
+
+## 切換 AI
+
+所有 AI 呼叫都經過 `lib/ai/index.js`：
+
+```
+API route ──▶ generateJSON({ system, parts, schema })
+                 │
+                 ├─ AI_PROVIDER=gemini ──▶ lib/ai/gemini.js ──▶ Gemini
+                 └─ AI_PROVIDER=claude ──▶ lib/ai/claude.js ──▶ Claude
+```
+
+- 輸入統一用 `parts`（文字、圖片、PDF），各適配器負責轉成自家格式
+- 輸出統一用 Zod schema 驗證，前端拿到的格式不會因為換 AI 而改變
+- 新增其他 AI：在 `lib/ai/` 加一個適配器，並登記到 `config.js` 與 `index.js`

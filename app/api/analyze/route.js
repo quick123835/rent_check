@@ -3,10 +3,9 @@
  * 步驟 2：合約文字 → 逐條健檢結果
  *
  * 請求：{ contractText }
- * 回應：符合 ResultSchema 的 JSON（summary、clauses、missingItems），或 { error }
+ * 回應：符合 ResultSchema 的 JSON（summary、clauses、missingItems）＋ provider，或 { error }
  */
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { getClient, isMockMode, MODEL, toErrorResponse } from "@/lib/anthropic";
+import { generateJSON, getProviderLabel, isMockMode, toErrorResponse } from "@/lib/ai";
 import { rulesToPrompt } from "@/lib/rules";
 import { ResultSchema } from "@/lib/schemas";
 import { MOCK_RESULT } from "@/lib/mock";
@@ -32,7 +31,6 @@ ${rulesToPrompt()}
 - 你不是律師，不要給出法律意見或保證結果。
 - 使用繁體中文。`;
 
-// 合約文字 → 結構化健檢結果
 export async function POST(req) {
   try {
     const { contractText } = await req.json();
@@ -46,31 +44,19 @@ export async function POST(req) {
       return Response.json({ error: "合約內容過長，請分段檢查。" }, { status: 400 });
     }
 
-    // 沒有 API key：回傳示範結果
+    // 沒有 AI 金鑰：回傳示範結果
     if (isMockMode()) {
       return Response.json({ ...MOCK_RESULT, mock: true });
     }
 
-    // messages.parse + zodOutputFormat：強制 AI 回傳符合 ResultSchema 的 JSON，
-    // 並自動解析到 res.parsed_output
-    const res = await getClient().messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
+    // ----- 呼叫 AI，強制回傳符合 ResultSchema 的 JSON -----
+    const result = await generateJSON({
       system: SYSTEM,
-      messages: [{ role: "user", content: `以下是租賃合約內容：\n\n${text}` }],
-      output_config: { format: zodOutputFormat(ResultSchema) },
+      parts: [{ type: "text", text: `以下是租賃合約內容：\n\n${text}` }],
+      schema: ResultSchema,
     });
 
-    // AI 拒絕處理時，回應內容不可用
-    if (res.stop_reason === "refusal") {
-      return Response.json({ error: "AI 無法分析這份內容，請確認是否為租賃契約。" }, { status: 422 });
-    }
-    // 解析失敗時 parsed_output 會是 null
-    if (!res.parsed_output) {
-      return Response.json({ error: "AI 回傳格式有誤，請再試一次。" }, { status: 502 });
-    }
-
-    return Response.json(res.parsed_output);
+    return Response.json({ ...result, provider: getProviderLabel() });
   } catch (err) {
     return toErrorResponse(err);
   }
