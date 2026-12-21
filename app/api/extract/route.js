@@ -3,11 +3,12 @@
  * 步驟 1：合約照片／PDF → 純文字
  *
  * 請求：{ files: [{ mediaType, data(base64) }] }
- * 回應：{ text, provider }，或 { error }
+ * 回應：{ text（已遮蔽個資）, provider }，或 { error }
  * 只負責辨識文字，不判斷內容；判斷交給 /api/analyze
  */
 import { generateText, getProviderLabel, isMockMode, AIError, toErrorResponse } from "@/lib/ai";
 import { SAMPLE_CONTRACT } from "@/lib/mock";
+import { redactContract } from "@/lib/redact";
 
 // 部署到 Vercel 時，這支 API 最多可以執行 60 秒
 export const maxDuration = 60;
@@ -35,9 +36,9 @@ export async function POST(req) {
       return Response.json({ error: `一次最多上傳 ${MAX_FILES} 個檔案。` }, { status: 400 });
     }
 
-    // 沒有 AI 金鑰：回傳範例合約，方便先開發畫面
+    // 示範模式：回傳範例合約（和真的辨識一樣先遮蔽個資），方便先開發畫面
     if (isMockMode()) {
-      return Response.json({ text: SAMPLE_CONTRACT, mock: true });
+      return Response.json({ text: redactContract(SAMPLE_CONTRACT).text, mock: true });
     }
 
     // ----- 轉成共用格式：每個檔案一個 image／pdf，最後接文字指令 -----
@@ -60,7 +61,8 @@ export async function POST(req) {
       throw new AIError("看起來不是租賃契約，請確認上傳的檔案。", 422);
     }
 
-    return Response.json({ text, provider: getProviderLabel() });
+    // 辨識出來的文字先遮蔽個資才回傳，之後存在瀏覽器、送去分析的都是遮蔽後的版本
+    return Response.json({ text: redactContract(text).text, provider: getProviderLabel() });
   } catch (err) {
     return toErrorResponse(err);
   }

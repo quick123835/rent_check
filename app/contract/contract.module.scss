@@ -164,3 +164,30 @@
   color: $yellow;
   font-weight: 600;
 }
+
+// 個資遮蔽說明（確認頁輸入框上方）
+.privacy {
+  font-size: 0.85rem;
+  color: $text-sub;
+  margin-bottom: 8px;
+}
+
+// 偵測到未遮蔽個資時的提示
+.privacyWarn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: $radius;
+  background: $yellow-bg;
+  color: $yellow;
+  font-weight: 600;
+
+  :global(.btn) {
+    min-height: 32px;
+    font-weight: normal;
+  }
+}

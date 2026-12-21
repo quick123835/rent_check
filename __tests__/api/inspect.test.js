@@ -27,12 +27,17 @@ test.each([
   expect((await res.json()).error).toContain(msg);
 });
 
-test("示範模式：發現平均分配到上傳的照片，photoIndex 不超過照片數", async () => {
+test("示範模式：照片夠多時保留原本的 photoIndex", async () => {
   const res = await POST(jsonRequest({ files: [photo(1), photo(2)] }));
   const data = await res.json();
   expect(data.mock).toBe(true);
+  expect(data.findings.map((f) => f.photoIndex)).toEqual(MOCK_INSPECT.findings.map((f) => f.photoIndex));
+});
+
+test("示範模式：只上傳一張時，photoIndex 都指向第 1 張", async () => {
+  const data = await (await POST(jsonRequest({ files: [photo(1)] }))).json();
   expect(data.findings).toHaveLength(MOCK_INSPECT.findings.length);
-  for (const f of data.findings) expect([1, 2]).toContain(f.photoIndex);
+  for (const f of data.findings) expect(f.photoIndex).toBe(1);
 });
 
 test("使用 Claude 時：每張照片前加上編號，並標示分析來源", async () => {

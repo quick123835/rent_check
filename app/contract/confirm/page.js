@@ -8,6 +8,7 @@ import StepIndicator from "@/components/StepIndicator/StepIndicator";
 import { getFiles, getText, setText, setResult, postJSON } from "@/lib/store";
 import { SAMPLE_CONTRACT } from "@/lib/mock";
 import { checkContractText } from "@/lib/contract-text";
+import { redactContract, describeCounts } from "@/lib/redact";
 import { useMounted } from "@/lib/useMounted";
 import styles from "../contract.module.scss";
 
@@ -27,6 +28,8 @@ function ConfirmContent() {
   const hintId = useId();
   // 字數檢查：不符合時停用按鈕，並在輸入框下方說明原因
   const check = checkContractText(text);
+  // 個資偵測：貼上的文字可能還沒遮蔽，提示使用者並在送出前自動遮蔽
+  const pii = redactContract(text);
 
   // 跳到下一頁時 loading 維持 true（避免跳頁前閃一下表單）。
   // cacheComponents 會用 <Activity> 把離開的頁面藏起來並保留 state，
@@ -43,8 +46,11 @@ function ConfirmContent() {
   async function handleAnalyze() {
     setError("");
     setLoading(true);
+    // 送出前遮蔽個資，並更新輸入框（返回時看到的就是實際送出的內容）
+    const safeText = pii.text;
+    if (pii.total > 0) update(safeText);
     try {
-      const result = await postJSON("/api/analyze", { contractText: text });
+      const result = await postJSON("/api/analyze", { contractText: safeText });
       setResult(result);
       router.push("/contract/result");
     } catch (e) {
@@ -77,6 +83,17 @@ function ConfirmContent() {
             </div>
           )}
           <div>
+            {/* 個資提示：偵測到未遮蔽的個資時顯示數量與「立即遮蔽」按鈕 */}
+            {pii.total > 0 ? (
+              <p className={styles.privacyWarn} role="status">
+                偵測到個資（{describeCounts(pii.counts)}），送出前會自動遮蔽。
+                <button type="button" className="btn" onClick={() => update(pii.text)}>
+                  立即遮蔽
+                </button>
+              </p>
+            ) : (
+              <p className={styles.privacy}>姓名、身分證字號、電話、地址等個資會遮蔽成〔…〕再送給 AI，不影響健檢結果。</p>
+            )}
             {/* 上方一列：左邊是說明，右邊是字數提示（放在輸入框上方，手機也看得到） */}
             <div className={styles.tipRow}>
               <p className={styles.tip}>

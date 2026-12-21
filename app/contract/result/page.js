@@ -62,7 +62,7 @@ function ResultContent() {
 
       {result.mock && (
         <p className={styles.mockNotice}>
-          ⚠️ 目前是示範資料（尚未設定 AI 金鑰），結果不是依你的合約分析。
+          ⚠️ 目前是示範資料（未呼叫 AI），結果不是依你的合約分析。
         </p>
       )}
 

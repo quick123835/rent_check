@@ -44,9 +44,9 @@ export async function POST(req) {
       return Response.json({ error: "只能上傳照片。" }, { status: 400 });
     }
 
-    // 沒有 AI 金鑰：示範資料，把發現平均分配到實際上傳的照片
+    // 示範模式：照片編號超過實際上傳張數時，改指向最後一張
     if (isMockMode()) {
-      const findings = MOCK_INSPECT.findings.map((f, i) => ({ ...f, photoIndex: (i % files.length) + 1 }));
+      const findings = MOCK_INSPECT.findings.map((f) => ({ ...f, photoIndex: Math.min(f.photoIndex, files.length) }));
       return Response.json({ ...MOCK_INSPECT, findings, mock: true });
     }
 

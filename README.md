@@ -23,8 +23,9 @@ npm test                     # 執行測試（npm run test:watch 監看、npm ru
 | `GEMINI_API_KEY` | 到 [Google AI Studio](https://aistudio.google.com/apikey) 免費申請 |
 | `ANTHROPIC_API_KEY` | 到 [Claude Console](https://platform.claude.com) 申請（付費） |
 | `GEMINI_MODEL` / `CLAUDE_MODEL` | 選填，覆蓋預設模型 |
+| `USE_MOCK_DATA` | 設成 `true` 時不呼叫 AI，一律回傳示範資料（額度用完時用來測試畫面） |
 
-選到的那一家沒有金鑰時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。
+`USE_MOCK_DATA=true`，或選到的那一家沒有金鑰時，三支 API 都會回傳示範資料（`lib/mock.js`），可以先開發與展示畫面。示範資料取自 E2E 測試時 Gemini 的實際回應（虛構的合約與房間照片），改完 `.env.local` 後重新啟動 `npm run dev` 即可切換。
 
 > ⚠️ Gemini 免費方案的資料可能被 Google 用於改善服務，示範時請用範例合約；使用 Gemini 時頁尾會自動顯示提醒。
 
@@ -66,6 +67,8 @@ rent-check/
 │  ├─ schemas.js                     AI 回傳格式（Zod）：ResultSchema、InspectSchema
 │  ├─ checklist-data.js              看房清單資料；visual: true 的項目交給 AI 判讀
 │  ├─ inspect.js                     AI 看房結果套用到清單（純函式，方便測試）
+│  ├─ contract-text.js               合約字數上下限與提示文字（前後端共用）
+│  ├─ redact.js                      合約個資遮蔽：姓名、身分證、電話、地址等換成〔…〕
 │  ├─ mock.js                        示範資料（沒有 API key 時使用）
 │  ├─ image.js                       前端圖片壓縮、轉 base64
 │  ├─ store.js                       頁面之間暫存資料、呼叫 API 的 postJSON
@@ -119,7 +122,14 @@ rent-check/
 | 合約文字、健檢結果 | sessionStorage | 關閉分頁 |
 | 看房勾選紀錄（不含照片） | localStorage | 按「清除紀錄」 |
 
-伺服器不保存任何檔案，只轉送給 Claude API 分析。
+伺服器不保存任何檔案，只轉送給 AI 分析（Gemini 設定 `store: false`）。
+
+**個資遮蔽**（`lib/redact.js`）：姓名、身分證字號、電話、Email、銀行帳號、出生日期、地址門牌會換成 `〔出租人姓名〕`、`〔地址〕` 這類標記（地址保留縣市、鄉鎮區）。
+
+- `/api/extract` 辨識完的文字先遮蔽才回傳，瀏覽器裡存的就是遮蔽後的版本
+- 確認頁偵測到貼上的文字含個資時會提示，送出前自動遮蔽
+- `/api/analyze` 送給 AI 前再遮蔽一次，避免直接呼叫 API 時漏掉
+- 限制：照片辨識（OCR）那一步 AI 仍會看到原始照片；姓名只認得「出租人：王大明」這類有標籤的寫法
 
 > `lib/rules.js` 的條文請在正式使用前對照全國法規資料庫的最新版本確認。
 

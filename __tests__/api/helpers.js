@@ -20,4 +20,5 @@ export const clearAIEnv = () => {
   delete process.env.AI_PROVIDER;
   delete process.env.GEMINI_API_KEY;
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.USE_MOCK_DATA;
 };

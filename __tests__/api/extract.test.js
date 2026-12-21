@@ -4,6 +4,7 @@
 // POST /api/extract：檔案驗證、示範模式、轉成 AI parts、非合約判斷
 import { POST } from "@/app/api/extract/route";
 import { SAMPLE_CONTRACT } from "@/lib/mock";
+import { redactContract } from "@/lib/redact";
 import { generateText } from "@/lib/ai/gemini";
 import { clearAIEnv, jsonRequest, useGemini } from "./helpers";
 
@@ -32,7 +33,7 @@ test.each([
 
 test("沒有金鑰時回傳範例合約", async () => {
   const res = await POST(jsonRequest({ files: [img] }));
-  expect(await res.json()).toEqual({ text: SAMPLE_CONTRACT, mock: true });
+  expect(await res.json()).toEqual({ text: redactContract(SAMPLE_CONTRACT).text, mock: true });
 });
 
 test("不支援的格式 → 400，不呼叫 AI", async () => {
@@ -63,4 +64,11 @@ test("AI 判斷不是合約 → 422", async () => {
   const res = await POST(jsonRequest({ files: [img] }));
   expect(res.status).toBe(422);
   expect((await res.json()).error).toContain("不是租賃契約");
+});
+
+test("辨識結果先遮蔽個資才回傳", async () => {
+  useGemini();
+  generateText.mockResolvedValue("承租人：林小美\n手機：0912-345-678");
+  const res = await POST(jsonRequest({ files: [{ mediaType: "image/png", data: "AAA" }] }));
+  expect((await res.json()).text).toBe("承租人：〔承租人姓名〕\n手機：〔電話〕");
 });

@@ -80,7 +80,7 @@ export default function PhotoInspector({ photos, onPhotosChange, result, onResul
       {result && !loading && (
         <div className={styles.result}>
           {result.mock && (
-            <p className={styles.mock}>⚠️ 目前是示範資料（尚未設定 AI 金鑰），結果不是依你的照片分析。</p>
+            <p className={styles.mock}>⚠️ 目前是示範資料（未呼叫 AI），結果不是依你的照片分析。</p>
           )}
           <p className={styles.summary}>{result.summary}</p>
           {/* 顯示這次是哪一家 AI 分析的 */}

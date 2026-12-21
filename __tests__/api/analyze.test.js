@@ -64,3 +64,14 @@ test("AI 錯誤轉成對應的狀態碼與訊息", async () => {
   expect(res.status).toBe(429);
   expect((await res.json()).error).toBe("AI 使用量已達上限");
 });
+
+test("送給 AI 前遮蔽個資，並告訴 AI〔…〕不是缺漏", async () => {
+  useGemini();
+  generateJSON.mockResolvedValue({ summary: "s", clauses: [], missingItems: [] });
+
+  await POST(jsonRequest({ contractText: `出租人：王大明 身分證 A123456789\n${CONTRACT}` }));
+  const { system, parts } = generateJSON.mock.calls[0][0];
+  expect(parts[0].text).toContain("出租人：〔出租人姓名〕 身分證 〔身分證字號〕");
+  expect(parts[0].text).not.toMatch(/王大明|A123456789/);
+  expect(system).toContain("遮蔽的個資");
+});
