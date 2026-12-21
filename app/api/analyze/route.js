@@ -9,11 +9,11 @@ import { generateJSON, getProviderLabel, isMockMode, toErrorResponse } from "@/l
 import { rulesToPrompt } from "@/lib/rules";
 import { ResultSchema } from "@/lib/schemas";
 import { MOCK_RESULT } from "@/lib/mock";
+import { MAX_LENGTH, MIN_LENGTH } from "@/lib/contract-text";
 
 // 逐條比對需要思考，給比較長的執行時間
 export const maxDuration = 120;
 
-const MAX_LENGTH = 30000; // 字數上限，避免過長的輸入
 
 // System prompt：角色 + 規則清單 + 判斷原則，讓 AI 只依規則判斷
 const SYSTEM = `你是台灣住宅租賃契約的檢查助手，服務對象是第一次租屋的年輕人。
@@ -37,7 +37,7 @@ export async function POST(req) {
     const text = typeof contractText === "string" ? contractText.trim() : "";
 
     // ----- 檢查輸入 -----
-    if (text.length < 20) {
+    if (text.length < MIN_LENGTH) {
       return Response.json({ error: "合約內容太短，請確認文字是否完整。" }, { status: 400 });
     }
     if (text.length > MAX_LENGTH) {

@@ -2,11 +2,12 @@
 // 對照照片修正 AI 辨識的文字（也可以直接貼上文字）→ 呼叫 /api/analyze → 跳到報告頁
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useId, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import StepIndicator from "@/components/StepIndicator/StepIndicator";
 import { getFiles, getText, setText, setResult, postJSON } from "@/lib/store";
 import { SAMPLE_CONTRACT } from "@/lib/mock";
+import { checkContractText } from "@/lib/contract-text";
 import { useMounted } from "@/lib/useMounted";
 import styles from "../contract.module.scss";
 
@@ -23,6 +24,9 @@ function ConfirmContent() {
   const [previews] = useState(() => getFiles().filter((f) => f.preview).map((f) => f.preview));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const hintId = useId();
+  // 字數檢查：不符合時停用按鈕，並在輸入框下方說明原因
+  const check = checkContractText(text);
 
   // 跳到下一頁時 loading 維持 true（避免跳頁前閃一下表單）。
   // cacheComponents 會用 <Activity> 把離開的頁面藏起來並保留 state，
@@ -73,19 +77,27 @@ function ConfirmContent() {
             </div>
           )}
           <div>
-            <p className={styles.tip}>
-              {text ? "可直接編輯：" : "貼上合約文字，或"}
-              {!text && (
-                <button type="button" className="btn" style={{ minHeight: 32, marginLeft: 8 }} onClick={() => update(SAMPLE_CONTRACT)}>
-                  載入範例合約
-                </button>
-              )}
-            </p>
+            {/* 上方一列：左邊是說明，右邊是字數提示（放在輸入框上方，手機也看得到） */}
+            <div className={styles.tipRow}>
+              <p className={styles.tip}>
+                {text ? "可直接編輯：" : "貼上合約文字，或"}
+                {!text && (
+                  <button type="button" className="btn" style={{ minHeight: 32, marginLeft: 8 }} onClick={() => update(SAMPLE_CONTRACT)}>
+                    載入範例合約
+                  </button>
+                )}
+              </p>
+              <p id={hintId} className={`${styles.hint} ${check.ok ? "" : styles.hintWarn}`} aria-live="polite">
+                {check.message}
+              </p>
+            </div>
             <textarea
               className={styles.textarea}
               value={text}
               onChange={(e) => update(e.target.value)}
               placeholder="第一條 租賃標的…"
+              aria-describedby={hintId}
+              aria-invalid={Boolean(check.message) && !check.ok}
             />
           </div>
         </div>
@@ -96,7 +108,7 @@ function ConfirmContent() {
           <button type="button" className="btn" onClick={() => router.push("/contract")} disabled={loading}>
             ← 重新上傳
           </button>
-          <button type="button" className="btn btn-primary" onClick={handleAnalyze} disabled={loading || text.trim().length < 20}>
+          <button type="button" className="btn btn-primary" onClick={handleAnalyze} disabled={loading || !check.ok}>
             {loading ? "分析中…" : "開始健檢"}
           </button>
         </div>

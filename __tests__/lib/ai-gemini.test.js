@@ -57,7 +57,7 @@ describe("generateText", () => {
 
   test("SDK 的 HTTP 錯誤轉成中文訊息（400 金鑰無效）", async () => {
     mockCreate.mockRejectedValue(Object.assign(new Error("Bad Request"), { status: 400, body: "API_KEY_INVALID" }));
-    await expect(generateText({ parts })).rejects.toThrow("Gemini API key 無效");
+    await expect(generateText({ parts })).rejects.toMatchObject({ status: 500, hint: expect.stringContaining("Gemini API key 無效") });
   });
 
   test("沒有狀態碼的錯誤原樣拋出", async () => {

@@ -61,7 +61,7 @@ describe("generateText", () => {
   test("API 錯誤轉成中文訊息（401 金鑰無效）", async () => {
     const { default: Anthropic } = jest.requireMock("@anthropic-ai/sdk");
     mockCreate.mockRejectedValue(new Anthropic.APIError(401, "invalid x-api-key"));
-    await expect(generateText({ parts })).rejects.toThrow("Claude API key 無效");
+    await expect(generateText({ parts })).rejects.toMatchObject({ status: 500, hint: expect.stringContaining("Claude API key 無效") });
   });
 });
 

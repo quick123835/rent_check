@@ -139,3 +139,28 @@
     transform: rotate(360deg);
   }
 }
+
+// 輸入框上方一列：說明（左）＋字數提示（右）；窄螢幕放不下時換行
+.tipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  margin-bottom: 8px;
+
+  .tip {
+    margin-bottom: 0;
+  }
+}
+
+// 字數提示；不足或超過時改用警示色
+.hint {
+  font-size: 0.85rem;
+  color: $text-sub;
+}
+
+.hintWarn {
+  color: $yellow;
+  font-weight: 600;
+}
